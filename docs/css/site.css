@@ -90,7 +90,7 @@ noscript .status{display:block;padding:0 var(--gutter)}
 .truths,.keymap,.env{margin:0}
 .truths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin-top:40px}
 .truths dt{font:800 28px/1.05 var(--display);margin-bottom:8px}.truths dd,.env dd{margin:0}
-.keys h2{margin-bottom:40px}
+.keys h2{margin-bottom:40px}.keys h3{font-size:30px;margin:28px 0 16px}.keys .keymap dt{flex-wrap:wrap}
 .keymap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 36px;padding:20px 28px}
 .keymap>div{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px dashed #596166}
 .keymap dt{display:flex;gap:6px;min-width:88px}.keymap dd{margin:0;font-size:14px}
