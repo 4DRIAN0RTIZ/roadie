@@ -32,7 +32,7 @@
       </div>
       <div class="case note">
         <p class="tape">install it</p>
-        <ol class="commands"><li><code>git clone https://<wbr>github.com/<wbr>4DRIAN0RTIZ/<wbr>roadie</code><button class="copy" type="button" data-copy="git clone https://github.com/4DRIAN0RTIZ/roadie" aria-label="Copy: git clone https://github.com/4DRIAN0RTIZ/roadie">copy</button></li><li><code>cd roadie &amp;&amp; cargo install --path .</code><button class="copy" type="button" data-copy="cd roadie &amp;&amp; cargo install --path ." aria-label="Copy: cd roadie &amp;&amp; cargo install --path .">copy</button></li><li><code>roadie</code><button class="copy" type="button" data-copy="roadie" aria-label="Copy: roadie">copy</button></li></ol>
+        <ol class="commands"><li><code>cargo install roadie</code><button class="copy" type="button" data-copy="cargo install roadie" aria-label="Copy: cargo install roadie">copy</button></li><li><code>roadie</code><button class="copy" type="button" data-copy="roadie" aria-label="Copy: roadie">copy</button></li></ol>
         <p class="small">Needs <code>git</code>, Rust with <code>cargo</code> and an authenticated <code>gh</code>. Or take the <a href="https://github.com/4DRIAN0RTIZ/roadie/releases/latest" target="_blank" rel="noreferrer">Linux binary</a> and skip <code>cargo</code>.</p>
       </div>
     </section>
@@ -86,7 +86,8 @@
     <section class="block adopt" id="adopt" aria-labelledby="adopt-title">
       <h2 id="adopt-title">Work this way<br>in your own repo.</h2>
       <p class="intro">Two things make the method: labels say where each issue is, and <code>feature_list.json</code> says what has to be true before it is done.</p>
-      <h3>Create the labels once per repo</h3>
+      <h3>Labels, once per repo</h3>
+      <p class="intro">Roadie creates the missing ones the first time you create or move an issue. Without Roadie, run these:</p>
       <div class="case note"><ol class="commands"><li><code>gh label create roadmap --force</code><button class="copy" type="button" data-copy="gh label create roadmap --force" aria-label="Copy command">copy</button></li><li><code>gh label create roadmap:idea --force</code><button class="copy" type="button" data-copy="gh label create roadmap:idea --force" aria-label="Copy command">copy</button></li><li><code>gh label create roadmap:planned --force</code><button class="copy" type="button" data-copy="gh label create roadmap:planned --force" aria-label="Copy command">copy</button></li><li><code>gh label create roadmap:now --force</code><button class="copy" type="button" data-copy="gh label create roadmap:now --force" aria-label="Copy command">copy</button></li><li><code>gh label create roadmap:working --force</code><button class="copy" type="button" data-copy="gh label create roadmap:working --force" aria-label="Copy command">copy</button></li></ol></div>
       <h3>Write the acceptance criteria before you start</h3>
       <pre class="tui" tabindex="0"><code>{
@@ -108,9 +109,9 @@
 
     <section class="block install" id="install" aria-labelledby="install-title">
       <h2 id="install-title">Load in tonight.</h2>
-      <p class="intro">Install from a clone, then run <code>roadie</code>. By default it scans <code>~/Projects</code>.</p>
+      <p class="intro">Install from crates.io, then run <code>roadie</code>. By default it scans <code>~/Projects</code>.</p>
       <div class="case note">
-        <ol class="commands"><li><code>git clone https://<wbr>github.com/<wbr>4DRIAN0RTIZ/<wbr>roadie</code><button class="copy" type="button" data-copy="git clone https://github.com/4DRIAN0RTIZ/roadie" aria-label="Copy: git clone https://github.com/4DRIAN0RTIZ/roadie">copy</button></li><li><code>cd roadie &amp;&amp; cargo install --path .</code><button class="copy" type="button" data-copy="cd roadie &amp;&amp; cargo install --path ." aria-label="Copy: cd roadie &amp;&amp; cargo install --path .">copy</button></li><li><code>roadie</code><button class="copy" type="button" data-copy="roadie" aria-label="Copy: roadie">copy</button></li></ol>
+        <ol class="commands"><li><code>cargo install roadie</code><button class="copy" type="button" data-copy="cargo install roadie" aria-label="Copy: cargo install roadie">copy</button></li><li><code>roadie</code><button class="copy" type="button" data-copy="roadie" aria-label="Copy: roadie">copy</button></li></ol>
         <p class="small">Needs <code>git</code>, Rust with <code>cargo</code> and an authenticated <code>gh</code>. Or take the <a href="https://github.com/4DRIAN0RTIZ/roadie/releases/latest" target="_blank" rel="noreferrer">Linux binary</a> and skip <code>cargo</code>.</p>
         <dl class="env">
           <div><dt><code>ROADMAP_PROJECTS_DIR</code></dt><dd>Where your repos live. Default <code>~/Projects</code>.</dd></div>

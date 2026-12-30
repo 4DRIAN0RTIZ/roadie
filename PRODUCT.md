@@ -27,7 +27,7 @@ Runs beside the shell. Requires `git`, an authenticated `gh`, and the `roadmap` 
 - Columns: `idea | planned | now | working | done` (done = closed issue). WIP limit 1 for `working` per repo; a second one asks for confirmation.
 - Repo picker card grid with an all-repos overview; lazy background loading; disk cache.
 - Keys, cache, environment variables and command mapping are documented in `README.md`, the source of truth.
-- Install: `cargo install --path .` from a clone; releases also publish a `roadie-linux-x86_64` binary with a `.sha256`.
+- Install: `cargo install roadie` from crates.io (publishing pending); releases also publish a `roadie-linux-x86_64` binary with a `.sha256`.
 - The page is static HTML/CSS/JS in `docs/`, and reads version and last-update date from `docs/changelog.json`.
 
 ## Brand Commitments

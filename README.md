@@ -12,9 +12,11 @@ is described in [WORKFLOW.md](WORKFLOW.md).
 Requires `gh` (authenticated) and `git`.
 
 ```sh
-cargo install --path .
+cargo install roadie
 roadie
 ```
+
+To build from a clone instead, run `cargo install --path .`.
 
 Env: `ROADMAP_PROJECTS_DIR` (default `~/Projects`).
 
@@ -125,8 +127,10 @@ Every command runs inside the repo folder.
 | reopen / move out of done | `gh issue reopen <n>` (+ status change) |
 | comment | `gh issue comment <n> --body` |
 
-The repo needs the labels `roadmap`, `roadmap:idea`, `roadmap:planned`,
-`roadmap:now` and `roadmap:working`; `gh` errors show in the status bar.
+The first time you create or move an issue in a repo that lacks the labels
+`roadmap`, `roadmap:idea`, `roadmap:planned`, `roadmap:now` or
+`roadmap:working`, Roadie creates the missing ones. `gh` errors show in the
+status bar.
 
 Body convention: short prose, 2-4 lines, no bold+colon bullet lists.
 

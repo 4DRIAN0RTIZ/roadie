@@ -4,6 +4,11 @@ version = "0.3.0"
 edition = "2021"
 license = "MIT"
 description = "Kanban TUI over GitHub Issues, built on the GitHub CLI"
+repository = "https://github.com/4DRIAN0RTIZ/roadie"
+readme = "README.md"
+keywords = ["kanban", "tui", "github", "issues", "roadmap"]
+categories = ["command-line-utilities", "development-tools"]
+include = ["/src", "/tests", "/README.md", "/WORKFLOW.md", "/LICENSE", "/Cargo.toml", "/Cargo.lock"]
 
 [[bin]]
 name = "roadie"
