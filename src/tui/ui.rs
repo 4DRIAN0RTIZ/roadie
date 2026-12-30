@@ -127,8 +127,19 @@ fn draw_header(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_widget(Paragraph::new(Line::from(spans)), area);
 }
 
+pub(crate) const VERSION_LABEL: &str = concat!("roadie v", env!("CARGO_PKG_VERSION"));
+
 fn draw_footer(frame: &mut Frame, app: &App, area: Rect) {
-    frame.render_widget(Paragraph::new(footer_line(app)), area);
+    let line = footer_line(app);
+    let used = line.width();
+    frame.render_widget(Paragraph::new(line), area);
+    // The version sits on the right and yields to whatever the footer says.
+    let width = VERSION_LABEL.len() as u16 + 1;
+    if used + usize::from(width) < usize::from(area.width) {
+        let rect = Rect::new(area.right() - width, area.y, width, area.height);
+        let style = Style::default().fg(app.theme.muted);
+        frame.render_widget(Paragraph::new(Span::styled(VERSION_LABEL, style)), rect);
+    }
 }
 
 /// Footer priority (same idiom as hteam-cli's status bar): an action
@@ -798,6 +809,21 @@ mod tests {
             .map(|y| row_text(buf, y))
             .collect::<Vec<_>>()
             .join("\n")
+    }
+
+    #[test]
+    fn footer_shows_roadie_version_unless_it_would_overlap() {
+        let version = concat!("roadie v", env!("CARGO_PKG_VERSION"));
+        let app = app_with(&["repo0"]);
+        let footer = |w| row_text(&render_at(&app, w, 24, Instant::now()), 23);
+
+        let wide = footer(100);
+        assert!(wide.trim_end().ends_with(version), "{wide}");
+        assert!(wide.contains("q quit"), "{wide}");
+
+        let narrow = footer(50);
+        assert!(!narrow.contains(version), "{narrow}");
+        assert!(narrow.contains("q quit"), "{narrow}");
     }
 
     fn ready(desc: &str, counts: [usize; 4]) -> SummaryState {

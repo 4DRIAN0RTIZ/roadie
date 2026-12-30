@@ -165,12 +165,15 @@ impl Flow {
         rows(&b).join("\n")
     }
 
+    /// Footer message or hints, without the version label on the right.
     fn footer(&mut self) -> String {
         let b = self.draw();
         rows(&b)
             .last()
             .cloned()
             .unwrap_or_default()
+            .trim_end()
+            .trim_end_matches(ui::VERSION_LABEL)
             .trim()
             .to_string()
     }
