@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Features
 - *(tui)* Show Roadie version in footer
+- *(cli)* Add --help and --version
 
 ## [0.4.0] - 2026-12-30
 
