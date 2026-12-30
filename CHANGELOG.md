@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(tui)* Never overwrite criteria changed elsewhere or write through links
 
 
+### Documentation
+- Add a generic harness sample
+
+
 ### Features
 - *(tui)* Show Roadie version in footer
 - *(cli)* Add --help and --version
