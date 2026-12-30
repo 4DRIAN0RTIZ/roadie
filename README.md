@@ -1,20 +1,19 @@
 # roadie
 
-Kanban TUI over GitHub Issues, built on the `roadmap` CLI (`~/bin/roadmap`).
+Kanban TUI over GitHub Issues, built on the GitHub CLI (`gh`).
 Columns: `idea | planned | now | working | done` (done = closed issue).
 Issue-only: no GitHub Projects v2. WIP limit is 1 for `working` per repo.
 
 ## Install
 
-Requires `gh` (authenticated), `git` and the `roadmap` script.
+Requires `gh` (authenticated) and `git`.
 
 ```sh
 cargo install --path .
 roadie
 ```
 
-Env: `ROADMAP_PROJECTS_DIR` (default `~/Projects`), `ROADMAP_BIN`
-(default `~/bin/roadmap`, then `roadmap` in `PATH`).
+Env: `ROADMAP_PROJECTS_DIR` (default `~/Projects`).
 
 ## Keys
 
@@ -87,7 +86,7 @@ Board:
 | `r` | refetch this board (otherwise served from the cache) |
 | `?` / `q` | help / quit |
 
-The repo picker's first card is the "all repos" overview (like `roadmap list`).
+The repo picker's first card is the "all repos" overview (every repo at once).
 Moving a second card to `working` asks for confirmation (`y`).
 
 ## Cache
@@ -107,22 +106,24 @@ Location: `$ROADMAP_CACHE_DIR/cache.json`, else
 background thread; a missing, corrupt or old-schema file is ignored.
 To clear it: `rm -r ~/.cache/roadie` (or press `r` on the grid).
 
-## How it maps to `roadmap`
+## How it maps to `gh`
+
+Every command runs inside the repo folder.
 
 | TUI action | Command |
 | --- | --- |
 | repo list | local scan of git `origin` remotes |
-| card stats | `gh issue list --label roadmap --state open --json number,title,labels` + `gh repo view --json description` |
+| card stats | `gh issue list --label roadmap --state open ...` + `gh repo view` + latest release via `gh api` |
 | load board | `gh issue list --label roadmap --state all --json ...` |
-| create | `roadmap create <repo> <title> --body --status --milestone` |
-| edit | `roadmap edit <repo> <n> --title --body` |
-| move to idea/planned/now/working | `roadmap status <repo> <n> <status>` |
-| move to done / `x` | `roadmap close <repo> <n> [--comment]` |
-| reopen / move out of done | `roadmap reopen <repo> <n>` (+ `status`) |
-| comment | `roadmap comment <repo> <n> <text>` |
+| create | `gh issue create --title "[roadmap] ..." --label roadmap,roadmap:<status>` |
+| edit | `gh issue edit <n> --title --body` |
+| move to idea/planned/now/working | `gh issue view <n>` + `gh issue edit <n> --remove-label ... --add-label roadmap:<status>` |
+| move to done / `x` | `gh issue close <n> [--comment]`, then remove the status labels |
+| reopen / move out of done | `gh issue reopen <n>` (+ status change) |
+| comment | `gh issue comment <n> --body` |
 
-Mutations always shell out to `roadmap`, so label rotation and close
-semantics stay identical. `gh` errors show in the status bar.
+The repo needs the labels `roadmap`, `roadmap:idea`, `roadmap:planned`,
+`roadmap:now` and `roadmap:working`; `gh` errors show in the status bar.
 
 Body convention: short prose, 2-4 lines, no bold+colon bullet lists.
 
@@ -136,7 +137,7 @@ Logic is behind a `Backend` trait (`src/backend.rs`); tests use a fake.
 
 ### Tests
 
-The suite is hermetic (no network, no real `gh`/`roadmap`, no real `HOME` or
+The suite is hermetic (no network, no real `gh`, no real `HOME` or
 cache) and runs in about a second.
 
 - Unit tests live next to the code. `src/tui/flows.rs` holds end-to-end flow
@@ -147,17 +148,17 @@ cache) and runs in about a second.
   can simulate GitHub list lag (`list_lag`).
 - `tests/gh_backend.rs` and `tests/create_flow.rs` run the real `GhBackend`
   against stub executables. `tests/common/mod.rs` creates a temp sandbox with
-  shell-script stubs for `gh` and `roadmap` (passed via
+  a shell-script stub for `gh` (passed via
   `GhBackend::with_paths`, so PATH is never mutated) and real `git init` repos
   with GitHub-looking origins. Every stub call is appended to a log
-  (`sandbox.gh_log()` / `roadmap_log()`, args tab-separated) so tests assert
+  (`sandbox.gh_log()` / `writes()`, args tab-separated) so tests assert
   the exact commands.
 - Add a fixture: drop the canned output in `tests/fixtures/` and load it with
   `sandbox.use_fixture("<stub file>", "<fixture>")`. Stub files: `issue_list.json`
   (`gh issue list`; `issue_list.<n>.json` overrides the n-th call to simulate
-  lag), `repo_view.txt` (description), `milestones.txt`, `roadmap_create.txt`.
+  lag), `repo_view.txt` (description), `milestones.txt`, `issue_create.txt`, `view_labels.txt`.
   `sandbox.fail_gh("stderr")` makes every `gh` call exit 1.
-- Env overrides for manual runs: `ROADMAP_BIN`, `ROADMAP_GH`,
+- Env overrides for manual runs: `ROADMAP_GH`,
   `ROADMAP_PROJECTS_DIR`, `ROADMAP_CACHE_DIR`.
 
 ## Releases

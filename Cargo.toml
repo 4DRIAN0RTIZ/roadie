@@ -3,7 +3,7 @@ name = "roadie"
 version = "0.3.0"
 edition = "2021"
 license = "MIT"
-description = "Kanban TUI over GitHub Issues, driven by the `roadmap` CLI"
+description = "Kanban TUI over GitHub Issues, built on the GitHub CLI"
 
 [[bin]]
 name = "roadie"
