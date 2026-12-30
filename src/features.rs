@@ -11,8 +11,11 @@
 //! ```
 //!
 //! Only the edited entry is rewritten; the rest of the file keeps its bytes.
+use std::fs::OpenOptions;
+use std::io::Write;
 use std::ops::Range;
 use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use anyhow::{anyhow, bail, Context, Result};
 use serde::de::IgnoredAny;
@@ -30,6 +33,8 @@ fn tasks(body: &str) -> Vec<String> {
             matches!(chars.next()?, ' ' | 'x' | 'X').then_some(())?;
             Some(chars.as_str().strip_prefix(']')?.trim().to_string())
         })
+        // A bare box names no group.
+        .filter(|task| !task.is_empty())
         .collect()
 }
 
@@ -70,13 +75,15 @@ pub fn document(dir: &Path, number: u64, body: &str) -> Result<String> {
             entry = json["features"][i].clone();
         }
     }
-    let all: Vec<String> = entry["acceptance"]
-        .as_array()
-        .into_iter()
-        .flatten()
+    let mut all: Vec<String> = vec![];
+    for criterion in entry["acceptance"].as_array().into_iter().flatten() {
+        // Skipping one would shift the positions and delete it on save.
+        let Some(criterion) = criterion.as_str() else {
+            bail!("{FILE}: a criterion of issue #{number} is not text");
+        };
         // One criterion per line.
-        .filter_map(|c| c.as_str().map(|c| c.replace(['\r', '\n'], " ")))
-        .collect();
+        all.push(criterion.replace(['\r', '\n'], " "));
+    }
     let mut groups: Vec<(String, Vec<usize>)> =
         tasks(body).into_iter().map(|t| (t, vec![])).collect();
     for (task, positions) in entry["task_acceptance"].as_object().into_iter().flatten() {
@@ -152,20 +159,31 @@ fn parse(document: &str) -> Result<Parsed> {
     Ok(out)
 }
 
-/// Saves `document` as the criteria of issue `number`; `title` and `status`
-/// are used only when the issue has no entry yet.
-pub fn save(
-    dir: &Path,
-    number: u64,
-    body: &str,
-    title: &str,
-    status: &str,
-    edited: &str,
-) -> Result<()> {
+/// The issue whose criteria are being saved; `title` and `status` are used
+/// only when it has no entry yet.
+pub struct Target<'a> {
+    pub number: u64,
+    pub body: &'a str,
+    pub title: &'a str,
+    pub status: &'a str,
+}
+
+/// Saves `edited` over the document as it was `opened`. Refuses when the file
+/// changed in between.
+pub fn save(dir: &Path, target: &Target, opened: &str, edited: &str) -> Result<()> {
+    let &Target {
+        number,
+        body,
+        title,
+        status,
+    } = target;
     let parsed = parse(edited)?;
     // An untouched document must not reorder or reformat anything.
-    if edited.trim() == document(dir, number, body)?.trim() {
+    if edited.trim() == opened.trim() {
         return Ok(());
+    }
+    if document(dir, number, body)?.trim() != opened.trim() {
+        bail!("{FILE} changed since you opened it: Esc, then open the criteria again");
     }
     let text = match read(dir)? {
         Some(text) => text,
@@ -215,10 +233,32 @@ pub fn save(
         }
     };
     serde_json::from_str::<IgnoredAny>(&new).context("refusing to write broken JSON")?;
-    // Written aside first, so a failure never leaves half a file.
-    let aside = dir.join(format!("{FILE}.roadie-tmp"));
-    std::fs::write(&aside, new).context(FILE)?;
-    std::fs::rename(&aside, dir.join(FILE)).context(FILE)
+    replace(dir, &new)
+}
+
+/// Writes aside and renames, so a failure never leaves half a file. The aside
+/// file is always new: a link planted in the repository is not followed.
+fn replace(dir: &Path, text: &str) -> Result<()> {
+    let file = dir.join(FILE);
+    let stamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_nanos());
+    let aside = dir.join(format!(".{FILE}.{}.{stamp}", std::process::id()));
+    let mut out = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&aside)
+        .context(FILE)?;
+    let written = out.write_all(text.as_bytes()).and_then(|()| {
+        if let Ok(meta) = std::fs::metadata(&file) {
+            out.set_permissions(meta.permissions())?;
+        }
+        std::fs::rename(&aside, &file)
+    });
+    if written.is_err() {
+        let _ = std::fs::remove_file(&aside);
+    }
+    written.context(FILE)
 }
 
 /// `text` with the criteria of the entry at `entry` replaced.

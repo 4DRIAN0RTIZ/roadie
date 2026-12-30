@@ -581,7 +581,7 @@ fn draw_popup(frame: &mut Frame, app: &App, area: Rect) {
             }
         }
         Popup::Form(f) => draw_form(frame, app, f, centered_rect(70, 80, area)),
-        Popup::Criteria(input) => draw_criteria(frame, app, input, centered_rect(70, 80, area)),
+        Popup::Criteria(c) => draw_criteria(frame, app, &c.input, centered_rect(70, 80, area)),
         Popup::Comment(inp) => draw_input(
             frame,
             app,

@@ -10,8 +10,9 @@ use crate::domain::{self, Column};
 
 #[cfg(test)]
 use super::app::SummaryState;
-use super::app::{App, Field, Form, FormKind, Popup, Screen};
+use super::app::{App, CriteriaEdit, Field, Form, FormKind, Popup, Screen};
 use super::widgets::TextInput;
+use crate::features::Target;
 
 // ---------- loading ----------
 
@@ -199,7 +200,7 @@ pub fn handle_paste(app: &mut App, text: &str) {
             }
         }
         Popup::Comment(t) | Popup::Close(t) | Popup::Search(t) => t.push_str(text),
-        Popup::Criteria(t) => t.paste(text),
+        Popup::Criteria(c) => c.input.paste(text),
         _ => {}
     }
 }
@@ -463,12 +464,7 @@ fn detail_key(app: &mut App, be: &dyn Backend, key: KeyEvent) {
                 open_url(app, be, &url);
             }
         }
-        KeyCode::Char('a') => match &app.detail_criteria {
-            Some(Ok(document)) => app.popup = Popup::Criteria(TextInput::new(document.clone())),
-            // Never offer to overwrite a file that could not be read.
-            Some(Err(error)) => app.set_error(error.clone()),
-            None => {}
-        },
+        KeyCode::Char('a') => open_criteria(app, be),
         KeyCode::Char('e') => {
             if let Some(i) = app.selected_issue().cloned() {
                 app.popup = Popup::Form(Form::new_edit(&i));
@@ -488,39 +484,68 @@ fn load_criteria(app: &mut App, be: &dyn Backend) {
     };
 }
 
+fn open_criteria(app: &mut App, be: &dyn Backend) {
+    // Read again: the file may have changed since the detail was opened.
+    load_criteria(app, be);
+    let opened = match &app.detail_criteria {
+        Some(Ok(document)) => document.clone(),
+        // Never offer to overwrite a file that could not be read.
+        Some(Err(error)) => return app.set_error(error.clone()),
+        None => return,
+    };
+    let (Some(repo), Some(issue)) = (app.repo.clone(), app.selected_issue()) else {
+        return;
+    };
+    app.popup = Popup::Criteria(CriteriaEdit {
+        repo,
+        number: issue.number,
+        title: issue
+            .title
+            .trim_start_matches("[roadmap]")
+            .trim()
+            .to_string(),
+        body: issue.body.clone(),
+        status: match issue.column() {
+            Column::Done => "done",
+            Column::Working => "in_progress",
+            _ => "pending",
+        },
+        input: TextInput::new(opened.clone()),
+        opened,
+    });
+}
+
 fn criteria_key(app: &mut App, be: &dyn Backend, key: KeyEvent) {
     let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
-    let Popup::Criteria(input) = &mut app.popup else {
+    let Popup::Criteria(edit) = &mut app.popup else {
         return;
     };
     match key.code {
         KeyCode::Esc => app.popup = Popup::Detail,
         KeyCode::Char('s') if ctrl => save_criteria(app, be),
         KeyCode::Char('e') if ctrl => app.editor_request = true,
-        KeyCode::Enter => input.push('\n'),
-        _ => input.input(key),
+        KeyCode::Enter => edit.input.push('\n'),
+        _ => edit.input.input(key),
     }
 }
 
 fn save_criteria(app: &mut App, be: &dyn Backend) {
-    let Popup::Criteria(input) = &app.popup else {
+    let Popup::Criteria(edit) = &app.popup else {
         return;
     };
-    let document = input.as_str().to_string();
-    let (Some(repo), Some(issue)) = (app.repo.clone(), app.selected_issue().cloned()) else {
-        return;
+    let target = Target {
+        number: edit.number,
+        body: &edit.body,
+        title: &edit.title,
+        status: edit.status,
     };
-    let title = issue.title.trim_start_matches("[roadmap]").trim();
-    let status = match issue.column() {
-        Column::Done => "done",
-        Column::Working => "in_progress",
-        _ => "pending",
-    };
-    match be.save_criteria(&repo, issue.number, &issue.body, title, status, &document) {
+    let number = edit.number;
+    let edited = edit.input.as_str().to_string();
+    match be.save_criteria(&edit.repo, &target, &edit.opened, &edited) {
         Ok(()) => {
             app.popup = Popup::Detail;
             load_criteria(app, be);
-            app.set_status(format!("saved criteria of #{}", issue.number));
+            app.set_status(format!("saved criteria of #{number}"));
         }
         // Keep the editor open so typed text is never lost.
         Err(e) => app.set_error(format!("{e:#}")),
@@ -838,6 +863,23 @@ mod tests {
         assert!(app.message.as_ref().is_some_and(|m| m.error));
         press(&mut app, &be, &[key(KeyCode::Esc)]);
         assert!(matches!(app.popup, Popup::Detail));
+    }
+
+    #[test]
+    fn criteria_are_saved_to_the_issue_the_editor_was_opened_on() {
+        let (mut app, be) = standard();
+        press(&mut app, &be, &[key(KeyCode::Enter), ch('a'), ch('x')]);
+        let Popup::Criteria(edit) = &app.popup else {
+            panic!("no editor");
+        };
+        let opened_on = edit.number;
+        app.issues.retain(|i| i.number != opened_on);
+        press(&mut app, &be, &[ctrl('s')]);
+        let saved = be.calls().pop().unwrap();
+        assert!(
+            saved.starts_with(&format!("criteria alpha {opened_on} ")),
+            "{saved}"
+        );
     }
 
     fn standard() -> (App, FakeBackend) {

@@ -6,6 +6,7 @@ use std::process::{Command, Stdio};
 use anyhow::{anyhow, bail, Context, Result};
 
 use crate::domain::{self, Column, Issue, RepoSummary};
+use crate::features::Target;
 
 /// Payload for creating a roadmap issue. `title` is already normalized
 /// (`[roadmap] ` prefix present).
@@ -41,10 +42,8 @@ pub trait Backend: Send + Sync {
     fn save_criteria(
         &self,
         repo: &str,
-        number: u64,
-        body: &str,
-        title: &str,
-        status: &str,
+        target: &Target,
+        opened: &str,
         document: &str,
     ) -> Result<()>;
 }
@@ -469,14 +468,12 @@ impl Backend for GhBackend {
     fn save_criteria(
         &self,
         repo: &str,
-        number: u64,
-        body: &str,
-        title: &str,
-        status: &str,
+        target: &Target,
+        opened: &str,
         document: &str,
     ) -> Result<()> {
         let dir = self.repo_dir(Some(repo), Path::new("."))?;
-        crate::features::save(&dir, number, body, title, status, document)
+        crate::features::save(&dir, target, opened, document)
     }
 
     fn open_url(&self, url: &str) -> Result<()> {
@@ -666,12 +663,16 @@ pub mod fake {
         fn save_criteria(
             &self,
             repo: &str,
-            number: u64,
-            _body: &str,
-            title: &str,
-            status: &str,
+            target: &Target,
+            _opened: &str,
             document: &str,
         ) -> Result<()> {
+            let &Target {
+                number,
+                title,
+                status,
+                ..
+            } = target;
             self.rec(format!(
                 "criteria {repo} {number} {title} {status} {document:?}"
             ))?;

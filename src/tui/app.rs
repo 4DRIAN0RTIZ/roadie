@@ -165,6 +165,19 @@ impl Form {
     }
 }
 
+/// What the criteria editor was opened on, so that saving never depends on
+/// what is selected or on disk by then.
+#[derive(Debug, Clone)]
+pub struct CriteriaEdit {
+    pub repo: String,
+    pub number: u64,
+    pub title: String,
+    pub body: String,
+    pub status: &'static str,
+    pub opened: String,
+    pub input: TextInput,
+}
+
 #[derive(Debug, Clone)]
 pub enum Popup {
     None,
@@ -172,7 +185,7 @@ pub enum Popup {
     Detail,
     Form(Form),
     /// Acceptance criteria of the selected issue, being edited.
-    Criteria(TextInput),
+    Criteria(CriteriaEdit),
     Comment(TextInput),
     Close(TextInput),
     /// Highlighted index into `Column::ALL`.
