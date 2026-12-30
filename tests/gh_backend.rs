@@ -386,3 +386,32 @@ fn a_label_that_cannot_be_created_is_reported() {
     let err = sb.backend().create("widgets", &new_issue()).unwrap_err();
     assert!(format!("{err:#}").contains("HTTP 403"));
 }
+
+/// Retrying a create that failed for another reason could file a duplicate.
+#[test]
+fn a_missing_label_the_write_does_not_use_does_not_retry_it() {
+    let sb = sandbox_with_repo("unused");
+    sb.put("no_labels", "");
+    sb.put("labels.txt", "roadmap\nroadmap:idea\n");
+    assert!(sb.backend().create("widgets", &new_issue()).is_err());
+    let creates = sb
+        .gh_log()
+        .iter()
+        .filter(|l| l.starts_with("issue\tcreate"))
+        .count();
+    assert_eq!(creates, 1);
+    assert!(labels_created(&sb).is_empty());
+}
+
+#[test]
+fn a_move_is_run_again_after_creating_its_label() {
+    let sb = sandbox_with_repo("moveagain");
+    sb.put("no_labels", "");
+    sb.backend().set_status("widgets", 5, Column::Now).unwrap();
+    let edits: Vec<String> = sb
+        .gh_log()
+        .into_iter()
+        .filter(|l| l.starts_with("issue\tedit"))
+        .collect();
+    assert_eq!(edits, ["issue\tedit\t5\t--add-label\troadmap:now"; 2]);
+}

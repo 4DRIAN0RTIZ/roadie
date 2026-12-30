@@ -166,33 +166,35 @@ impl GhBackend {
             .collect())
     }
 
-    /// Creates the roadmap labels the repo lacks and says whether it created
-    /// any. Existing labels are left as they are.
-    fn create_missing_labels(&self, repo: &str) -> Result<bool> {
+    /// Creates the roadmap labels the repo lacks, only when one of them is in
+    /// `used`, and says whether it did. Existing labels are left as they are.
+    fn create_missing_labels(&self, repo: &str, used: &[&str]) -> Result<bool> {
         let out = self.gh(
             repo,
             &[
                 "label", "list", "--limit", "1000", "--json", "name", "--jq", ".[].name",
             ],
         )?;
-        let wanted = std::iter::once(domain::LABEL.to_string())
-            .chain(domain::STATUS_LABELS.iter().map(|st| status_label(st)));
-        let mut created = false;
-        for label in wanted {
+        let missing: Vec<String> = std::iter::once(domain::LABEL.to_string())
+            .chain(domain::STATUS_LABELS.iter().map(|st| status_label(st)))
             // GitHub label names are case-insensitive.
-            if !out.lines().any(|l| l.eq_ignore_ascii_case(&label)) {
-                self.gh(repo, &["label", "create", &label])?;
-                created = true;
-            }
+            .filter(|label| !out.lines().any(|l| l.eq_ignore_ascii_case(label)))
+            .collect();
+        if !missing.iter().any(|label| used.contains(&label.as_str())) {
+            return Ok(false);
         }
-        Ok(created)
+        for label in &missing {
+            self.gh(repo, &["label", "create", label])?;
+        }
+        Ok(true)
     }
 
-    /// Runs a `gh` write that applies roadmap labels. When it fails because the
-    /// repo does not have them yet, creates them and tries once more.
-    fn gh_with_labels(&self, repo: &str, args: &[&str]) -> Result<String> {
+    /// Runs a `gh` write that applies the `used` labels. When it fails and the
+    /// repo lacks one of them, the write cannot have happened: creates the
+    /// labels and runs it once more. Any other failure is never repeated.
+    fn gh_with_labels(&self, repo: &str, args: &[&str], used: &[&str]) -> Result<String> {
         self.gh(repo, args)
-            .or_else(|err| match self.create_missing_labels(repo) {
+            .or_else(|err| match self.create_missing_labels(repo, used) {
                 Ok(true) => self.gh(repo, args),
                 Ok(false) => Err(err),
                 Err(label_err) => Err(label_err.context(err.to_string())),
@@ -322,7 +324,14 @@ impl Backend for GhBackend {
     fn create(&self, repo: &str, issue: &NewIssue) -> Result<String> {
         let args = create_args(issue);
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        Ok(self.gh_with_labels(repo, &args)?.trim().to_string())
+        // `create_args` puts the comma-separated labels after `--label`.
+        let used: Vec<&str> = args
+            .iter()
+            .skip_while(|a| **a != "--label")
+            .nth(1)
+            .map(|l| l.split(',').collect())
+            .unwrap_or_default();
+        Ok(self.gh_with_labels(repo, &args, &used)?.trim().to_string())
     }
 
     fn edit(&self, repo: &str, number: u64, title: &str, body: &str) -> Result<()> {
@@ -345,7 +354,7 @@ impl Backend for GhBackend {
             args.extend(["--remove-label", label]);
         }
         args.extend(["--add-label", &target]);
-        self.gh_with_labels(repo, &args).map(drop)
+        self.gh_with_labels(repo, &args, &[&target]).map(drop)
     }
 
     fn comment(&self, repo: &str, number: u64, text: &str) -> Result<()> {
