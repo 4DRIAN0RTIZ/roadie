@@ -4,6 +4,8 @@ A keyboard Kanban in your terminal over the GitHub Issues of all your local
 repositories. Five states (`idea`, `planned`, `now`, `working`, `done`), one
 issue in `working` per repo, and no GitHub Projects v2.
 
+Guide, keys and demo: **<https://roadie.cuevaneander.tech>**
+
 ## Install
 
 Needs `git`, Rust with `cargo`, and an authenticated `gh`. Releases also ship a
