@@ -77,9 +77,12 @@
     const commit = (card, to, refocus) => {
       const from = card.state;
       const target = `${card.repo} ${card.n}`;
-      let command = `roadmap status ${target} ${to}`;
-      if (to === 'done') command = `roadmap close ${target}`;
-      else if (from === 'done') command = `roadmap reopen ${target} && roadmap status ${target} ${to}`;
+      const edit = `gh issue edit ${card.n} --remove-label roadmap:${from} --add-label roadmap:${to}`;
+      let command = from === 'done'
+        ? `gh issue edit ${card.n} --add-label roadmap:${to}`
+        : edit;
+      if (to === 'done') command = `gh issue close ${card.n}`;
+      else if (from === 'done') command = `gh issue reopen ${card.n} && ${command}`;
       card.state = to;
       // Keep the moved pass last in its new station.
       cards.splice(cards.indexOf(card), 1);

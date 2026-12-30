@@ -18,6 +18,7 @@
       <a href="#method">Method</a>
       <a href="#control">Overview</a>
       <a href="#keys">Keys</a>
+      <a href="#adopt">Adopt</a>
       <a href="#install">Install</a>
       <a href="https://github.com/4DRIAN0RTIZ/roadie" target="_blank" rel="noreferrer">GitHub</a>
     </nav>
@@ -32,7 +33,7 @@
       <div class="case note">
         <p class="tape">install it</p>
         <ol class="commands"><li><code>git clone https://<wbr>github.com/<wbr>4DRIAN0RTIZ/<wbr>roadie</code><button class="copy" type="button" data-copy="git clone https://github.com/4DRIAN0RTIZ/roadie" aria-label="Copy: git clone https://github.com/4DRIAN0RTIZ/roadie">copy</button></li><li><code>cd roadie &amp;&amp; cargo install --path .</code><button class="copy" type="button" data-copy="cd roadie &amp;&amp; cargo install --path ." aria-label="Copy: cd roadie &amp;&amp; cargo install --path .">copy</button></li><li><code>roadie</code><button class="copy" type="button" data-copy="roadie" aria-label="Copy: roadie">copy</button></li></ol>
-        <p class="small">Needs <code>git</code>, Rust with <code>cargo</code>, an authenticated <code>gh</code> and the <code>roadmap</code> script, which is not part of this repository. Or take the <a href="https://github.com/4DRIAN0RTIZ/roadie/releases/latest" target="_blank" rel="noreferrer">Linux binary</a> and skip <code>cargo</code>.</p>
+        <p class="small">Needs <code>git</code>, Rust with <code>cargo</code> and an authenticated <code>gh</code>. Or take the <a href="https://github.com/4DRIAN0RTIZ/roadie/releases/latest" target="_blank" rel="noreferrer">Linux binary</a> and skip <code>cargo</code>.</p>
       </div>
     </section>
 
@@ -58,7 +59,7 @@
     <section class="block method" id="method" aria-labelledby="method-title">
       <h2 id="method-title">Control is a routine,<br>not a meeting.</h2>
       <p class="intro">An issue only travels one road. Each stop asks you for a decision, and each decision stays written in GitHub as a label or a closed issue.</p>
-      <ol class="steps"><li class="step step-idea"><p class="step-state">idea</p><h3>Write it down</h3><p>Anything you might do lands here, so it stops living in your head.</p><code>roadmap create &lt;repo&gt; &lt;title&gt;</code></li><li class="step step-planned"><p class="step-state">planned</p><h3>Commit to it</h3><p>You decided it will happen. A milestone can group it with the rest of a release.</p><code>roadmap status &lt;repo&gt; &lt;n&gt; planned</code></li><li class="step step-now"><p class="step-state">now</p><h3>Line it up</h3><p>The short list for this stretch of work. Your next pick comes from here.</p><code>roadmap status &lt;repo&gt; &lt;n&gt; now</code></li><li class="step step-working"><p class="step-state">working</p><h3>Hold one</h3><p>One issue per repo. Try to add a second and Roadie asks you to confirm.</p><code>roadmap status &lt;repo&gt; &lt;n&gt; working</code></li><li class="step step-done"><p class="step-state">done</p><h3>Close it</h3><p>Done means the issue is closed. It can carry a closing comment, and you can reopen it.</p><code>roadmap close &lt;repo&gt; &lt;n&gt;</code></li></ol>
+      <ol class="steps"><li class="step step-idea"><p class="step-state">idea</p><h3>Write it down</h3><p>Anything you might do lands here, so it stops living in your head.</p><code>gh issue create --label roadmap,roadmap:idea</code></li><li class="step step-planned"><p class="step-state">planned</p><h3>Commit to it</h3><p>You decided it will happen. A milestone can group it with the rest of a release.</p><code>gh issue edit &lt;n&gt; --remove-label roadmap:idea --add-label roadmap:planned</code></li><li class="step step-now"><p class="step-state">now</p><h3>Line it up</h3><p>The short list for this stretch of work. Your next pick comes from here.</p><code>gh issue edit &lt;n&gt; --remove-label roadmap:planned --add-label roadmap:now</code></li><li class="step step-working"><p class="step-state">working</p><h3>Hold one</h3><p>One issue per repo. Try to add a second and Roadie asks you to confirm.</p><code>gh issue edit &lt;n&gt; --remove-label roadmap:now --add-label roadmap:working</code></li><li class="step step-done"><p class="step-state">done</p><h3>Close it</h3><p>Done means the issue is closed. It can carry a closing comment, and you can reopen it.</p><code>gh issue close &lt;n&gt;</code></li></ol>
     </section>
 
     <section class="block control" id="control" aria-labelledby="control-title">
@@ -82,15 +83,37 @@
       <p class="small">Full key tables, including the repo picker, are in the <a href="https://github.com/4DRIAN0RTIZ/roadie#keys" target="_blank" rel="noreferrer">README</a>.</p>
     </section>
 
+    <section class="block adopt" id="adopt" aria-labelledby="adopt-title">
+      <h2 id="adopt-title">Work this way<br>in your own repo.</h2>
+      <p class="intro">Two things make the method: labels say where each issue is, and <code>feature_list.json</code> says what has to be true before it is done.</p>
+      <h3>Create the labels once per repo</h3>
+      <div class="case note"><ol class="commands"><li><code>gh label create roadmap --force</code><button class="copy" type="button" data-copy="gh label create roadmap --force" aria-label="Copy command">copy</button></li><li><code>gh label create roadmap:idea --force</code><button class="copy" type="button" data-copy="gh label create roadmap:idea --force" aria-label="Copy command">copy</button></li><li><code>gh label create roadmap:planned --force</code><button class="copy" type="button" data-copy="gh label create roadmap:planned --force" aria-label="Copy command">copy</button></li><li><code>gh label create roadmap:now --force</code><button class="copy" type="button" data-copy="gh label create roadmap:now --force" aria-label="Copy command">copy</button></li><li><code>gh label create roadmap:working --force</code><button class="copy" type="button" data-copy="gh label create roadmap:working --force" aria-label="Copy command">copy</button></li></ol></div>
+      <h3>Write the acceptance criteria before you start</h3>
+      <pre class="tui" tabindex="0"><code>{
+  "features": [
+    {
+      "id": 1,
+      "issue": 2,
+      "title": "Text cursor in the form",
+      "status": "in_progress",
+      "acceptance": [
+        "Left and right arrows move the cursor.",
+        "Typing inserts at the cursor, not at the end."
+      ]
+    }
+  ]
+}</code></pre>
+      <p class="small">Roadie does not read this file: it is the checklist you, or your coding agent, check before closing the issue. <a href="https://github.com/4DRIAN0RTIZ/roadie/blob/main/WORKFLOW.md" target="_blank" rel="noreferrer">Read the full workflow</a>.</p>
+    </section>
+
     <section class="block install" id="install" aria-labelledby="install-title">
       <h2 id="install-title">Load in tonight.</h2>
       <p class="intro">Install from a clone, then run <code>roadie</code>. By default it scans <code>~/Projects</code>.</p>
       <div class="case note">
         <ol class="commands"><li><code>git clone https://<wbr>github.com/<wbr>4DRIAN0RTIZ/<wbr>roadie</code><button class="copy" type="button" data-copy="git clone https://github.com/4DRIAN0RTIZ/roadie" aria-label="Copy: git clone https://github.com/4DRIAN0RTIZ/roadie">copy</button></li><li><code>cd roadie &amp;&amp; cargo install --path .</code><button class="copy" type="button" data-copy="cd roadie &amp;&amp; cargo install --path ." aria-label="Copy: cd roadie &amp;&amp; cargo install --path .">copy</button></li><li><code>roadie</code><button class="copy" type="button" data-copy="roadie" aria-label="Copy: roadie">copy</button></li></ol>
-        <p class="small">Needs <code>git</code>, Rust with <code>cargo</code>, an authenticated <code>gh</code> and the <code>roadmap</code> script, which is not part of this repository. Or take the <a href="https://github.com/4DRIAN0RTIZ/roadie/releases/latest" target="_blank" rel="noreferrer">Linux binary</a> and skip <code>cargo</code>.</p>
+        <p class="small">Needs <code>git</code>, Rust with <code>cargo</code> and an authenticated <code>gh</code>. Or take the <a href="https://github.com/4DRIAN0RTIZ/roadie/releases/latest" target="_blank" rel="noreferrer">Linux binary</a> and skip <code>cargo</code>.</p>
         <dl class="env">
           <div><dt><code>ROADMAP_PROJECTS_DIR</code></dt><dd>Where your repos live. Default <code>~/Projects</code>.</dd></div>
-          <div><dt><code>ROADMAP_BIN</code></dt><dd>The <code>roadmap</code> script. Default <code>~/bin/roadmap</code>, then <code>PATH</code>.</dd></div>
         </dl>
       </div>
     </section>

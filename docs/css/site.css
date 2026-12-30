@@ -94,7 +94,8 @@ noscript .status{display:block;padding:0 var(--gutter)}
 .keymap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 36px;padding:20px 28px}
 .keymap>div{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px dashed #596166}
 .keymap dt{display:flex;gap:6px;min-width:88px}.keymap dd{margin:0;font-size:14px}
-.install{padding-bottom:96px}.install .note{max-width:860px}
+.install{padding-bottom:96px}.install .note,.adopt .note,.adopt pre{max-width:860px}
+.adopt h3{font-size:30px;margin:32px 0 16px}.adopt pre{margin:0;overflow-x:auto;padding:18px 22px}.adopt pre code{font-size:14px;overflow-wrap:normal}
 .env{margin-top:20px;display:grid;gap:12px;font-size:14px}.env code{color:var(--tape)}.env dd code{color:inherit}
 
 footer{padding-bottom:30px}
