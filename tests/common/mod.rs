@@ -140,11 +140,19 @@ case "$1 $2" in
     n=$(cat "$D/list_count" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$D/list_count"
     if [ -f "$D/issue_list.$n.json" ]; then cat "$D/issue_list.$n.json"; else cat "$D/issue_list.json"; fi ;;
   "repo view") cat "$D/repo_view.txt" ;;
-  "issue create") cat "$D/issue_create.txt" ;;
+  "issue create")
+    if [ -f "$D/no_labels" ]; then echo "could not add label: 'roadmap' not found" >&2; exit 1; fi
+    cat "$D/issue_create.txt" ;;
+  "label list") cat "$D/labels.txt" 2>/dev/null || : ;;
+  "label create")
+    if [ -f "$D/label_fail" ]; then cat "$D/label_fail" >&2; exit 1; fi
+    rm -f "$D/no_labels" ;;
   "issue view")
     if [ -f "$D/view_fail" ]; then cat "$D/view_fail" >&2; exit 1; fi
     cat "$D/view_labels.txt" 2>/dev/null || : ;;
-  "issue edit"|"issue comment"|"issue close"|"issue reopen") : ;;
+  "issue edit")
+    if [ -f "$D/no_labels" ]; then echo "'roadmap:now' not found" >&2; exit 1; fi ;;
+  "issue comment"|"issue close"|"issue reopen") : ;;
   "api "*"/releases/latest")
     if [ -f "$D/release_err" ]; then cat "$D/release_err" >&2; exit 1; fi
     cat "$D/release.txt" ;;

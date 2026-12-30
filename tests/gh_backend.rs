@@ -312,3 +312,77 @@ fn a_folder_without_git_is_refused_before_gh_runs() {
     }
     assert!(sb.gh_log().is_empty());
 }
+
+fn labels_created(sb: &Sandbox) -> Vec<String> {
+    sb.gh_log()
+        .iter()
+        .filter_map(|l| l.strip_prefix("label\tcreate\t").map(String::from))
+        .collect()
+}
+
+fn new_issue() -> NewIssue {
+    NewIssue {
+        title: "[roadmap] First".into(),
+        body: "why".into(),
+        status: Column::Idea,
+        milestone: None,
+    }
+}
+
+#[test]
+fn creating_in_a_repo_without_labels_creates_them_and_retries() {
+    let sb = sandbox_with_repo("nolabels");
+    sb.put("no_labels", "");
+    let out = sb.backend().create("widgets", &new_issue()).unwrap();
+    assert_eq!(out, "https://github.com/acme/widgets/issues/42");
+    assert_eq!(
+        labels_created(&sb),
+        [
+            "roadmap",
+            "roadmap:working",
+            "roadmap:planned",
+            "roadmap:idea",
+            "roadmap:now"
+        ]
+    );
+}
+
+#[test]
+fn moving_creates_only_the_missing_labels() {
+    let sb = sandbox_with_repo("somelabels");
+    sb.put("no_labels", "");
+    sb.put("labels.txt", "bug\nRoadmap\nroadmap:idea\n");
+    sb.backend().set_status("widgets", 5, Column::Now).unwrap();
+    assert_eq!(
+        labels_created(&sb),
+        ["roadmap:working", "roadmap:planned", "roadmap:now"]
+    );
+}
+
+#[test]
+fn a_failure_unrelated_to_labels_is_reported_without_retrying() {
+    let sb = sandbox_with_repo("otherfail");
+    sb.put("no_labels", "");
+    sb.put(
+        "labels.txt",
+        "roadmap\nroadmap:working\nroadmap:planned\nroadmap:idea\nroadmap:now\n",
+    );
+    let err = sb.backend().create("widgets", &new_issue()).unwrap_err();
+    assert!(format!("{err:#}").contains("not found"));
+    let creates = sb
+        .gh_log()
+        .iter()
+        .filter(|l| l.starts_with("issue\tcreate"))
+        .count();
+    assert_eq!(creates, 1);
+    assert!(labels_created(&sb).is_empty());
+}
+
+#[test]
+fn a_label_that_cannot_be_created_is_reported() {
+    let sb = sandbox_with_repo("labelfail");
+    sb.put("no_labels", "");
+    sb.put("label_fail", "HTTP 403\n");
+    let err = sb.backend().create("widgets", &new_issue()).unwrap_err();
+    assert!(format!("{err:#}").contains("HTTP 403"));
+}

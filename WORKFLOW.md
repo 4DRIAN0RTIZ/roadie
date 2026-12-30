@@ -21,6 +21,9 @@ with several issues, not for a version number.
 
 ## 2. Set up a repository
 
+With Roadie there is nothing to set up: it creates the missing labels the first
+time you create or move an issue. To work without it, create them yourself:
+
 ```sh
 gh label create roadmap --force
 gh label create roadmap:idea --force

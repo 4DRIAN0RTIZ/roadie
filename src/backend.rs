@@ -166,6 +166,39 @@ impl GhBackend {
             .collect())
     }
 
+    /// Creates the roadmap labels the repo lacks and says whether it created
+    /// any. Existing labels are left as they are.
+    fn create_missing_labels(&self, repo: &str) -> Result<bool> {
+        let out = self.gh(
+            repo,
+            &[
+                "label", "list", "--limit", "1000", "--json", "name", "--jq", ".[].name",
+            ],
+        )?;
+        let wanted = std::iter::once(domain::LABEL.to_string())
+            .chain(domain::STATUS_LABELS.iter().map(|st| status_label(st)));
+        let mut created = false;
+        for label in wanted {
+            // GitHub label names are case-insensitive.
+            if !out.lines().any(|l| l.eq_ignore_ascii_case(&label)) {
+                self.gh(repo, &["label", "create", &label])?;
+                created = true;
+            }
+        }
+        Ok(created)
+    }
+
+    /// Runs a `gh` write that applies roadmap labels. When it fails because the
+    /// repo does not have them yet, creates them and tries once more.
+    fn gh_with_labels(&self, repo: &str, args: &[&str]) -> Result<String> {
+        self.gh(repo, args)
+            .or_else(|err| match self.create_missing_labels(repo) {
+                Ok(true) => self.gh(repo, args),
+                Ok(false) => Err(err),
+                Err(label_err) => Err(label_err.context(err.to_string())),
+            })
+    }
+
     fn latest_release(&self, repo: &str) -> Result<Option<String>> {
         let slug = self.slug(repo)?;
         match self.gh(
@@ -289,7 +322,7 @@ impl Backend for GhBackend {
     fn create(&self, repo: &str, issue: &NewIssue) -> Result<String> {
         let args = create_args(issue);
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
-        Ok(self.gh(repo, &args)?.trim().to_string())
+        Ok(self.gh_with_labels(repo, &args)?.trim().to_string())
     }
 
     fn edit(&self, repo: &str, number: u64, title: &str, body: &str) -> Result<()> {
@@ -312,7 +345,7 @@ impl Backend for GhBackend {
             args.extend(["--remove-label", label]);
         }
         args.extend(["--add-label", &target]);
-        self.gh(repo, &args).map(drop)
+        self.gh_with_labels(repo, &args).map(drop)
     }
 
     fn comment(&self, repo: &str, number: u64, text: &str) -> Result<()> {
