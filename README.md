@@ -4,6 +4,9 @@ Kanban TUI over GitHub Issues, built on the GitHub CLI (`gh`).
 Columns: `idea | planned | now | working | done` (done = closed issue).
 Issue-only: no GitHub Projects v2. WIP limit is 1 for `working` per repo.
 
+The way of working behind the board (states, labels and acceptance criteria)
+is described in [WORKFLOW.md](WORKFLOW.md).
+
 ## Install
 
 Requires `gh` (authenticated) and `git`.

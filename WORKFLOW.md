@@ -1,0 +1,80 @@
+# Workflow
+
+How work is planned and closed with Roadie. It works in any GitHub repository
+and needs no server: labels hold the state, a JSON file holds the criteria.
+
+## 1. States
+
+| State | Label | Meaning |
+| --- | --- | --- |
+| idea | `roadmap` + `roadmap:idea` (or no status label) | Not confirmed yet. Write it down. |
+| planned | `roadmap` + `roadmap:planned` | It will happen. |
+| now | `roadmap` + `roadmap:now` | Next to be picked. |
+| working | `roadmap` + `roadmap:working` | Being done. One per repository. |
+| done | closed issue | Finished. |
+
+Keep one status label at a time: moving an issue removes the old one and adds
+the new one. Roadie does this for you (`H`/`L`).
+
+Titles start with `[roadmap] `. Use a GitHub milestone only for a real phase
+with several issues, not for a version number.
+
+## 2. Set up a repository
+
+```sh
+gh label create roadmap --force
+gh label create roadmap:idea --force
+gh label create roadmap:planned --force
+gh label create roadmap:now --force
+gh label create roadmap:working --force
+```
+
+Then run `roadie`. Repositories under `~/Projects` with a GitHub `origin` show up.
+
+## 3. Write an issue
+
+A short summary (what and why) and, if it helps, a task checklist:
+
+```md
+Make the form text editable at any position.
+
+- [ ] Move the cursor
+- [ ] Insert at the cursor
+```
+
+## 4. Acceptance criteria
+
+Keep a `feature_list.json` at the repository root. Each feature points to its
+issue and lists what must be true before closing it.
+
+```json
+{
+  "rules": { "one_feature_at_a_time": true },
+  "features": [
+    {
+      "id": 1,
+      "name": "issue_text_cursor",
+      "title": "Text cursor in the form",
+      "issue": 2,
+      "status": "in_progress",
+      "acceptance": [
+        "Left and right arrows move the cursor.",
+        "Typing inserts at the cursor, not at the end."
+      ]
+    }
+  ]
+}
+```
+
+`status` is one of `pending`, `in_progress`, `done` or `blocked`.
+
+Write criteria as observable results, one per line. Roadie does not read this
+file; you, or your coding agent, check it.
+
+## 5. The loop
+
+1. Capture the issue as `idea`, move it to `planned` once confirmed.
+2. Add its entry to `feature_list.json` with the acceptance criteria.
+3. Move it to `now`, then `working`. Keep only one in `working`.
+4. Build until every criterion holds.
+5. Set the feature to `done` and close the issue with a short comment.
