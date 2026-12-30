@@ -1,4 +1,4 @@
-//! Full stack (events + `GhBackend` + stub `gh`/`roadmap`): creating an issue
+//! Full stack (events + `GhBackend` + stub `gh`): creating an issue
 //! while GitHub's list lags must still show and focus the new card.
 mod common;
 
@@ -42,12 +42,10 @@ fn created_issue_is_shown_even_if_the_first_list_after_create_lags() {
         key(KeyCode::Char('s'), KeyModifiers::CONTROL),
     );
     assert!(matches!(app.popup, Popup::None));
-    let create = sb.roadmap_log();
-    assert_eq!(
-        create.first().unwrap(),
-        "create\twidgets\tBrand new\t--body\t## Resumen"
-    );
-    assert_eq!(create.last().unwrap(), "===\t--status\tidea");
+    let log = sb.gh_log();
+    assert!(log
+        .iter()
+        .any(|l| l == "issue\tcreate\t--title\t[roadmap] Brand new\t--label\troadmap,roadmap:idea\t--body\t## Resumen"));
     // The lagging list omitted #42, yet it is on the board and focused.
     let sel = app.selected_issue().expect("new card focused");
     assert_eq!(sel.number, 42);
