@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Bug Fixes
 - *(tui)* Never overwrite criteria changed elsewhere or write through links
+- *(docs)* Make the harness sample fail when it cannot verify
 
 
 ### Documentation
