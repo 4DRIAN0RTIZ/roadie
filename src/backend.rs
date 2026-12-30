@@ -131,13 +131,74 @@ impl GhBackend {
     }
 
     fn gh(&self, repo: &str, args: &[&str]) -> Result<String> {
-        let dir = self.dir(repo)?;
+        self.gh_in(&self.dir(repo)?, args)
+    }
+
+    /// Folder of `repo` under the projects dir; without one, of the repository
+    /// that contains `cwd`.
+    pub fn repo_dir(&self, repo: Option<&str>, cwd: &Path) -> Result<PathBuf> {
+        let dir = match repo {
+            Some(repo) => self.dir(repo)?,
+            None => cwd
+                .ancestors()
+                .find(|d| d.join(".git").exists())
+                .unwrap_or(cwd)
+                .to_path_buf(),
+        };
+        if !dir.join(".git").exists() {
+            bail!("{} is not a git repo", dir.display());
+        }
+        Ok(dir)
+    }
+
+    /// Number, title and body of issue `number`, or of the one in `working`.
+    /// `None` when no number is given and nothing is in `working`.
+    pub fn task_issue(
+        &self,
+        dir: &Path,
+        number: Option<u64>,
+    ) -> Result<Option<(u64, String, String)>> {
+        let number = match number {
+            Some(n) => n.to_string(),
+            None => self.gh_in(
+                dir,
+                &[
+                    "issue",
+                    "list",
+                    "--label",
+                    &status_label("working"),
+                    "--state",
+                    "open",
+                    "--limit",
+                    "1",
+                    "--json",
+                    "number",
+                    "--jq",
+                    ".[0].number",
+                ],
+            )?,
+        };
+        let number = number.trim();
+        if number.is_empty() {
+            return Ok(None);
+        }
+        let out = self.gh_in(
+            dir,
+            &["issue", "view", number, "--json", "number,title,body"],
+        )?;
+        let v: serde_json::Value = serde_json::from_str(&out).context("unreadable issue")?;
+        let text = |key: &str| v[key].as_str().unwrap_or_default().to_string();
+        let number = v["number"].as_u64().context("issue without a number")?;
+        Ok(Some((number, text("title"), text("body"))))
+    }
+
+    fn gh_in(&self, dir: &Path, args: &[&str]) -> Result<String> {
         // Without `.git`, `gh` would walk up and act on a parent repository.
         if !dir.join(".git").exists() {
             bail!("{} is not a git repo", dir.display());
         }
         let args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
-        self.exec(&self.gh_bin, &args, Some(&dir))
+        self.exec(&self.gh_bin, &args, Some(dir))
     }
 
     /// Status labels the issue carries now. `gh` fails when asked to remove a

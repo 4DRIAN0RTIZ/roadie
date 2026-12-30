@@ -21,6 +21,9 @@ From a clone: `cargo install --path .`.
 Roadie scans `~/Projects` (override with `ROADMAP_PROJECTS_DIR`) for
 repositories with a GitHub `origin`. Press `?` for every key. `roadie --help` lists the options.
 
+`roadie tasks --watch` follows the checklist of the issue in `working` next to
+your editor.
+
 ## More
 
 - [WORKFLOW.md](WORKFLOW.md): states, labels and acceptance criteria.

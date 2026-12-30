@@ -71,8 +71,15 @@ issue and lists what must be true before closing it.
 
 `status` is one of `pending`, `in_progress`, `done` or `blocked`.
 
-Write criteria as observable results, one per line. Roadie does not read this
-file; you, or your coding agent, check it.
+Write criteria as observable results, one per line. `roadie tasks --watch`
+shows the checklist of the issue in `working`; press Enter on a task to see its
+criteria. By default they are general to the issue. To tie some to a task, add
+`task_acceptance`, which maps the task text to positions in `acceptance`
+(starting at 1):
+
+```json
+"task_acceptance": { "Move the cursor": [1] }
+```
 
 ## 5. The loop
 

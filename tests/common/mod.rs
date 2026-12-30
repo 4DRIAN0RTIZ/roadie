@@ -137,6 +137,7 @@ printf '%s\t' "$@" >> "$D/gh.log"; printf '\n' >> "$D/gh.log"
 if [ -f "$D/gh_fail" ]; then cat "$D/gh_fail" >&2; exit 1; fi
 case "$1 $2" in
   "issue list")
+    case "$*" in *roadmap:working*) cat "$D/working.txt"; exit 0 ;; esac
     n=$(cat "$D/list_count" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$D/list_count"
     if [ -f "$D/issue_list.$n.json" ]; then cat "$D/issue_list.$n.json"; else cat "$D/issue_list.json"; fi ;;
   "repo view") cat "$D/repo_view.txt" ;;
@@ -149,6 +150,7 @@ case "$1 $2" in
     rm -f "$D/no_labels" ;;
   "issue view")
     if [ -f "$D/view_fail" ]; then cat "$D/view_fail" >&2; exit 1; fi
+    case "$*" in *number,title,body*) cat "$D/view.json"; exit 0 ;; esac
     cat "$D/view_labels.txt" 2>/dev/null || : ;;
   "issue edit")
     if [ -f "$D/no_labels" ]; then echo "'roadmap:now' not found" >&2; exit 1; fi ;;
