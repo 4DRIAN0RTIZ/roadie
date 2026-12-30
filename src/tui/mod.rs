@@ -164,10 +164,11 @@ fn event_loop(
 
 /// Suspends the TUI, edits the focused form body in `$EDITOR`, resumes.
 fn run_editor(terminal: &mut Terminal<CrosstermBackend<Stdout>>, app: &mut App) {
-    let Popup::Form(form) = &app.popup else {
-        return;
+    let initial = match &app.popup {
+        Popup::Form(form) => form.body.as_str().to_string(),
+        Popup::Criteria(input) => input.as_str().to_string(),
+        _ => return,
     };
-    let initial = form.body.as_str().to_string();
     leave();
     let edited = editor::edit_text(&initial);
     let _ = enter();
@@ -179,8 +180,10 @@ fn run_editor(terminal: &mut Terminal<CrosstermBackend<Stdout>>, app: &mut App) 
 }
 
 fn apply_editor_text(app: &mut App, text: &str) {
-    if let Popup::Form(f) = &mut app.popup {
-        f.body.set(text.trim_end());
+    match &mut app.popup {
+        Popup::Form(f) => f.body.set(text.trim_end()),
+        Popup::Criteria(input) => input.set(text.trim_end()),
+        _ => {}
     }
 }
 

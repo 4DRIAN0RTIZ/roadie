@@ -36,6 +36,7 @@ Board
   m             move menu (1-5 or j/k + Enter)
   n             new issue            e     edit title/body
   c             comment              x     close (optional comment)
+  a             (in detail) edit acceptance criteria
   u             reopen (done column) o     open in browser
   f             cycle milestone filter
   /             text search
@@ -524,7 +525,7 @@ fn draw_board(frame: &mut Frame, app: &App, area: Rect, now: Instant) {
 fn popup_rect(popup: &Popup, area: Rect) -> Option<Rect> {
     Some(match popup {
         Popup::None => return None,
-        Popup::Help | Popup::Form(_) => centered_rect(70, 80, area),
+        Popup::Help | Popup::Form(_) | Popup::Criteria(_) => centered_rect(70, 80, area),
         Popup::Detail => centered_rect(80, 85, area),
         Popup::Comment(_) | Popup::Close(_) | Popup::Search(_) => centered_rect(60, 30, area),
         Popup::Move(_) => centered_rect(30, 40, area),
@@ -580,6 +581,7 @@ fn draw_popup(frame: &mut Frame, app: &App, area: Rect) {
             }
         }
         Popup::Form(f) => draw_form(frame, app, f, centered_rect(70, 80, area)),
+        Popup::Criteria(input) => draw_criteria(frame, app, input, centered_rect(70, 80, area)),
         Popup::Comment(inp) => draw_input(
             frame,
             app,
@@ -661,7 +663,10 @@ fn draw_detail(frame: &mut Frame, app: &App, i: &Issue, r: Rect) {
     let inner = draw_frame(
         frame,
         r,
-        format!(" #{} (j/k scroll, o browser, e edit, Esc) ", i.number),
+        format!(
+            " #{} (j/k scroll, a criteria, o browser, e edit, Esc) ",
+            i.number
+        ),
         t.border_popup,
         t.background,
         t.foreground,
@@ -693,11 +698,65 @@ fn draw_detail(frame: &mut Frame, app: &App, i: &Issue, r: Rect) {
         Line::raw(""),
     ];
     lines.extend(i.body.lines().map(|l| Line::raw(l.to_string())));
+    lines.extend(criteria_lines(app));
     frame.render_widget(
         Paragraph::new(lines)
             .wrap(Wrap { trim: false })
             .scroll((app.detail_scroll.offset(), 0)),
         inner,
+    );
+}
+
+/// Criteria section of the detail popup: groups without criteria are left out.
+fn criteria_lines(app: &App) -> Vec<Line<'static>> {
+    let muted = Style::default().fg(app.theme.muted);
+    let bold = Style::default().add_modifier(Modifier::BOLD);
+    let Some(criteria) = &app.detail_criteria else {
+        return vec![];
+    };
+    let mut lines = vec![Line::raw(""), Line::styled("Acceptance criteria", bold)];
+    let document = match criteria {
+        Ok(document) => document,
+        Err(error) => {
+            lines.push(Line::styled(error.clone(), muted));
+            return lines;
+        }
+    };
+    let before = lines.len();
+    for group in document.split("\n\n") {
+        let mut rows = group.lines();
+        let header = rows.next().unwrap_or_default().trim_start_matches("## ");
+        let criteria: Vec<&str> = rows.filter(|r| !r.trim().is_empty()).collect();
+        if !criteria.is_empty() {
+            lines.push(Line::styled(header.to_string(), muted));
+            lines.extend(criteria.iter().map(|c| Line::raw(format!("  {c}"))));
+        }
+    }
+    if lines.len() == before {
+        lines.push(Line::styled("none yet (a to add)", muted));
+    }
+    lines
+}
+
+fn draw_criteria(frame: &mut Frame, app: &App, input: &super::widgets::TextInput, r: Rect) {
+    let t = &app.theme;
+    let inner = draw_frame(
+        frame,
+        r,
+        " Criteria (Ctrl+S save, Ctrl+E editor, Esc cancel) ".to_string(),
+        t.border_popup,
+        t.background,
+        t.foreground,
+    );
+    let areas = Layout::vertical([Constraint::Min(4), Constraint::Length(1)]).split(inner);
+    let mut editor = input.textarea();
+    editor.set_cursor_line_style(Style::default());
+    editor.set_cursor_style(Style::default().add_modifier(Modifier::REVERSED));
+    frame.render_widget(&editor, areas[0]);
+    frame.render_widget(
+        Paragraph::new("`## task` groups, `- criterion` lines. Saved to feature_list.json.")
+            .style(Style::default().fg(t.muted)),
+        areas[1],
     );
 }
 
@@ -809,6 +868,22 @@ mod tests {
             .map(|y| row_text(buf, y))
             .collect::<Vec<_>>()
             .join("\n")
+    }
+
+    #[test]
+    fn detail_shows_only_the_tasks_that_have_criteria() {
+        let mut app = app_with(&["repo0"]);
+        app.detail_criteria = Some(Ok("## One\n- Works.\n\n## Two\n\n## General\n".into()));
+        let shown: Vec<String> = criteria_lines(&app)
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+        assert_eq!(shown, ["", "Acceptance criteria", "One", "  - Works."]);
+        app.detail_criteria = Some(Ok("## General\n".into()));
+        assert_eq!(
+            criteria_lines(&app).last().unwrap().to_string(),
+            "none yet (a to add)"
+        );
     }
 
     #[test]

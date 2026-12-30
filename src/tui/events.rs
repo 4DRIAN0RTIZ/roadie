@@ -199,6 +199,7 @@ pub fn handle_paste(app: &mut App, text: &str) {
             }
         }
         Popup::Comment(t) | Popup::Close(t) | Popup::Search(t) => t.push_str(text),
+        Popup::Criteria(t) => t.paste(text),
         _ => {}
     }
 }
@@ -217,6 +218,7 @@ pub fn handle_key(app: &mut App, be: &dyn Backend, key: KeyEvent) {
         Popup::Help => help_key(app, key),
         Popup::Detail => detail_key(app, be, key),
         Popup::Form(_) => form_key(app, be, key),
+        Popup::Criteria(_) => criteria_key(app, be, key),
         Popup::Comment(_) => text_popup_key(app, be, key),
         Popup::Close(_) => text_popup_key(app, be, key),
         Popup::Search(_) => text_popup_key(app, be, key),
@@ -349,6 +351,7 @@ fn card_key(app: &mut App, be: &dyn Backend, key: KeyEvent) {
     match key.code {
         KeyCode::Enter => {
             app.detail_scroll.reset();
+            load_criteria(app, be);
             app.popup = Popup::Detail;
         }
         KeyCode::Char('o') => open_url(app, be, &issue.url),
@@ -460,12 +463,67 @@ fn detail_key(app: &mut App, be: &dyn Backend, key: KeyEvent) {
                 open_url(app, be, &url);
             }
         }
+        KeyCode::Char('a') => match &app.detail_criteria {
+            Some(Ok(document)) => app.popup = Popup::Criteria(TextInput::new(document.clone())),
+            // Never offer to overwrite a file that could not be read.
+            Some(Err(error)) => app.set_error(error.clone()),
+            None => {}
+        },
         KeyCode::Char('e') => {
             if let Some(i) = app.selected_issue().cloned() {
                 app.popup = Popup::Form(Form::new_edit(&i));
             }
         }
         _ => {}
+    }
+}
+
+fn load_criteria(app: &mut App, be: &dyn Backend) {
+    app.detail_criteria = match (app.repo.as_deref(), app.selected_issue()) {
+        (Some(repo), Some(i)) => Some(
+            be.criteria(repo, i.number, &i.body)
+                .map_err(|e| format!("{e:#}")),
+        ),
+        _ => None,
+    };
+}
+
+fn criteria_key(app: &mut App, be: &dyn Backend, key: KeyEvent) {
+    let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
+    let Popup::Criteria(input) = &mut app.popup else {
+        return;
+    };
+    match key.code {
+        KeyCode::Esc => app.popup = Popup::Detail,
+        KeyCode::Char('s') if ctrl => save_criteria(app, be),
+        KeyCode::Char('e') if ctrl => app.editor_request = true,
+        KeyCode::Enter => input.push('\n'),
+        _ => input.input(key),
+    }
+}
+
+fn save_criteria(app: &mut App, be: &dyn Backend) {
+    let Popup::Criteria(input) = &app.popup else {
+        return;
+    };
+    let document = input.as_str().to_string();
+    let (Some(repo), Some(issue)) = (app.repo.clone(), app.selected_issue().cloned()) else {
+        return;
+    };
+    let title = issue.title.trim_start_matches("[roadmap]").trim();
+    let status = match issue.column() {
+        Column::Done => "done",
+        Column::Working => "in_progress",
+        _ => "pending",
+    };
+    match be.save_criteria(&repo, issue.number, &issue.body, title, status, &document) {
+        Ok(()) => {
+            app.popup = Popup::Detail;
+            load_criteria(app, be);
+            app.set_status(format!("saved criteria of #{}", issue.number));
+        }
+        // Keep the editor open so typed text is never lost.
+        Err(e) => app.set_error(format!("{e:#}")),
     }
 }
 
@@ -753,6 +811,33 @@ mod tests {
         load_repos(&mut app, &be);
         press(&mut app, &be, &[ch('j'), key(KeyCode::Enter)]);
         (app, be)
+    }
+
+    #[test]
+    fn criteria_are_read_on_detail_and_saved_from_the_editor() {
+        let (mut app, be) = standard();
+        press(&mut app, &be, &[key(KeyCode::Enter)]);
+        assert_eq!(app.detail_criteria, Some(Ok("## General\n".into())));
+        press(&mut app, &be, &[ch('a'), key(KeyCode::Enter), ch('-')]);
+        type_str(&mut app, &be, " Works.");
+        press(&mut app, &be, &[ctrl('s')]);
+        assert!(matches!(app.popup, Popup::Detail));
+        let saved = be.calls().pop().unwrap();
+        assert!(saved.starts_with("criteria alpha "), "{saved}");
+        assert!(saved.contains("- Works."), "{saved}");
+        assert!(matches!(&app.detail_criteria, Some(Ok(d)) if d.contains("- Works.")));
+    }
+
+    #[test]
+    fn a_failed_save_keeps_the_editor_and_esc_returns_to_detail() {
+        let (mut app, be) = standard();
+        press(&mut app, &be, &[key(KeyCode::Enter), ch('a'), ch('x')]);
+        *be.fail_with.lock().unwrap() = Some("disk full".into());
+        press(&mut app, &be, &[ctrl('s')]);
+        assert!(matches!(app.popup, Popup::Criteria(_)));
+        assert!(app.message.as_ref().is_some_and(|m| m.error));
+        press(&mut app, &be, &[key(KeyCode::Esc)]);
+        assert!(matches!(app.popup, Popup::Detail));
     }
 
     fn standard() -> (App, FakeBackend) {

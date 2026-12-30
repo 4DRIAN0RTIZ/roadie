@@ -171,6 +171,8 @@ pub enum Popup {
     Help,
     Detail,
     Form(Form),
+    /// Acceptance criteria of the selected issue, being edited.
+    Criteria(TextInput),
     Comment(TextInput),
     Close(TextInput),
     /// Highlighted index into `Column::ALL`.
@@ -239,6 +241,9 @@ pub struct App {
 
     pub help_scroll: Scroll,
     pub detail_scroll: Scroll,
+    /// Criteria document of the issue in the detail popup, or why it could
+    /// not be read.
+    pub detail_criteria: Option<Result<String, String>>,
     /// Set when the user asked to edit the form body in `$EDITOR`.
     pub editor_request: bool,
 }
@@ -279,6 +284,7 @@ impl App {
             overview_sel: 0,
             help_scroll: Scroll::default(),
             detail_scroll: Scroll::default(),
+            detail_criteria: None,
             editor_request: false,
         }
     }

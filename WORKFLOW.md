@@ -71,7 +71,8 @@ issue and lists what must be true before closing it.
 
 `status` is one of `pending`, `in_progress`, `done` or `blocked`.
 
-Write criteria as observable results, one per line. `roadie tasks --watch`
+Write criteria as observable results, one per line. In the board, `Enter` shows
+them under the issue and `a` edits them. `roadie tasks --watch`
 shows the checklist of the issue in `working`; press Enter on a task to see its
 criteria. By default they are general to the issue. To tie some to a task, add
 `task_acceptance`, which maps the task text to positions in `acceptance`

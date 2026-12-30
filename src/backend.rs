@@ -36,6 +36,17 @@ pub trait Backend: Send + Sync {
     fn close(&self, repo: &str, number: u64, comment: Option<&str>) -> Result<()>;
     fn reopen(&self, repo: &str, number: u64) -> Result<()>;
     fn open_url(&self, url: &str) -> Result<()>;
+    /// Acceptance criteria of an issue as an editable document (`features`).
+    fn criteria(&self, repo: &str, number: u64, body: &str) -> Result<String>;
+    fn save_criteria(
+        &self,
+        repo: &str,
+        number: u64,
+        body: &str,
+        title: &str,
+        status: &str,
+        document: &str,
+    ) -> Result<()>;
 }
 
 /// `gh` arguments that create `issue`.
@@ -451,6 +462,23 @@ impl Backend for GhBackend {
             .map(drop)
     }
 
+    fn criteria(&self, repo: &str, number: u64, body: &str) -> Result<String> {
+        crate::features::document(&self.repo_dir(Some(repo), Path::new("."))?, number, body)
+    }
+
+    fn save_criteria(
+        &self,
+        repo: &str,
+        number: u64,
+        body: &str,
+        title: &str,
+        status: &str,
+        document: &str,
+    ) -> Result<()> {
+        let dir = self.repo_dir(Some(repo), Path::new("."))?;
+        crate::features::save(&dir, number, body, title, status, document)
+    }
+
     fn open_url(&self, url: &str) -> Result<()> {
         let opener = if cfg!(target_os = "macos") {
             "open"
@@ -489,6 +517,7 @@ pub mod fake {
         /// issues created through `create` (simulates GitHub list lag).
         pub list_lag: Mutex<u32>,
         pub pending: Mutex<Vec<Issue>>,
+        pub criteria: Mutex<HashMap<u64, String>>,
     }
 
     impl FakeBackend {
@@ -629,6 +658,28 @@ pub mod fake {
         }
         fn open_url(&self, url: &str) -> Result<()> {
             self.rec(format!("open {url}"))
+        }
+        fn criteria(&self, _repo: &str, number: u64, _body: &str) -> Result<String> {
+            let stored = self.criteria.lock().unwrap().get(&number).cloned();
+            Ok(stored.unwrap_or_else(|| "## General\n".into()))
+        }
+        fn save_criteria(
+            &self,
+            repo: &str,
+            number: u64,
+            _body: &str,
+            title: &str,
+            status: &str,
+            document: &str,
+        ) -> Result<()> {
+            self.rec(format!(
+                "criteria {repo} {number} {title} {status} {document:?}"
+            ))?;
+            self.criteria
+                .lock()
+                .unwrap()
+                .insert(number, document.into());
+            Ok(())
         }
     }
 }

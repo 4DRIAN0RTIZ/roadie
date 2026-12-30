@@ -3,5 +3,6 @@
 pub mod backend;
 pub mod cache;
 pub mod domain;
+pub mod features;
 pub mod tasks;
 pub mod tui;
