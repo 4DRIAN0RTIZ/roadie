@@ -19,7 +19,7 @@ roadie
 From a clone: `cargo install --path .`.
 
 Roadie scans `~/Projects` (override with `ROADMAP_PROJECTS_DIR`) for
-repositories with a GitHub `origin`. Press `?` for every key.
+repositories with a GitHub `origin`. Press `?` for every key. `roadie --help` lists the options.
 
 ## More
 
