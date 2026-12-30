@@ -1,5 +1,5 @@
-//! Data layer. Reads go through `gh` (JSON); mutations shell out to the
-//! `roadmap` CLI so behavior (label rotation, close semantics) stays identical.
+//! Data layer. Everything goes through `gh`, run inside the repo folder.
+//! State lives in `roadmap:<status>` labels; done is a closed issue.
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -38,20 +38,25 @@ pub trait Backend: Send + Sync {
     fn open_url(&self, url: &str) -> Result<()>;
 }
 
-/// Argument list for `roadmap create` (after the subcommand). The script adds
-/// the `[roadmap] ` prefix itself, so it is stripped here to avoid doubling.
-pub fn create_args(repo: &str, issue: &NewIssue) -> Vec<String> {
-    let mut a = vec![
-        "create".to_string(),
-        repo.to_string(),
-        domain::bare_title(&issue.title).to_string(),
-        "--body".into(),
-        issue.body.clone(),
-    ];
-    if let Some(s) = issue.status.status_arg() {
-        a.push("--status".into());
-        a.push(s.into());
+/// `gh` arguments that create `issue`.
+fn create_args(issue: &NewIssue) -> Vec<String> {
+    let mut labels = domain::LABEL.to_string();
+    if let Some(st) = issue.status.status_arg() {
+        labels = format!("{labels},{}", status_label(st));
     }
+    let title = domain::normalize_title(&issue.title);
+    let mut a: Vec<String> = [
+        "issue",
+        "create",
+        "--title",
+        &title,
+        "--label",
+        &labels,
+        "--body",
+        &issue.body,
+    ]
+    .map(String::from)
+    .to_vec();
     if let Some(m) = &issue.milestone {
         a.push("--milestone".into());
         a.push(m.clone());
@@ -59,9 +64,12 @@ pub fn create_args(repo: &str, issue: &NewIssue) -> Vec<String> {
     a
 }
 
+fn status_label(status: &str) -> String {
+    format!("{}:{status}", domain::LABEL)
+}
+
 pub struct GhBackend {
     projects_dir: PathBuf,
-    roadmap_bin: PathBuf,
     gh_bin: PathBuf,
 }
 
@@ -73,28 +81,17 @@ impl GhBackend {
         let projects_dir = std::env::var_os("ROADMAP_PROJECTS_DIR")
             .map(PathBuf::from)
             .unwrap_or_else(|| home.join("Projects"));
-        let roadmap_bin = std::env::var_os("ROADMAP_BIN")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| {
-                let local = home.join("bin/roadmap");
-                if local.exists() {
-                    local
-                } else {
-                    PathBuf::from("roadmap")
-                }
-            });
         let gh_bin = std::env::var_os("ROADMAP_GH")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("gh"));
-        Self::with_paths(projects_dir, roadmap_bin, gh_bin)
+        Self::with_paths(projects_dir, gh_bin)
     }
 
     /// Explicit program paths (tests point these at stub scripts, so no
     /// process-wide PATH mutation is needed).
-    pub fn with_paths(projects_dir: PathBuf, roadmap_bin: PathBuf, gh_bin: PathBuf) -> Self {
+    pub fn with_paths(projects_dir: PathBuf, gh_bin: PathBuf) -> Self {
         Self {
             projects_dir,
-            roadmap_bin,
             gh_bin,
         }
     }
@@ -133,14 +130,75 @@ impl GhBackend {
         Ok(String::from_utf8_lossy(&out.stdout).into_owned())
     }
 
-    fn roadmap(&self, args: Vec<String>) -> Result<String> {
-        self.exec(&self.roadmap_bin, &args, None)
-    }
-
     fn gh(&self, repo: &str, args: &[&str]) -> Result<String> {
         let dir = self.dir(repo)?;
+        // Without `.git`, `gh` would walk up and act on a parent repository.
+        if !dir.join(".git").exists() {
+            bail!("{} is not a git repo", dir.display());
+        }
         let args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
         self.exec(&self.gh_bin, &args, Some(&dir))
+    }
+
+    /// Status labels the issue carries now. `gh` fails when asked to remove a
+    /// label the repo does not have, so only present ones are removed.
+    fn present_status_labels(&self, repo: &str, number: &str) -> Result<Vec<String>> {
+        let out = self.gh(
+            repo,
+            &[
+                "issue",
+                "view",
+                number,
+                "--json",
+                "labels",
+                "--jq",
+                ".labels[].name",
+            ],
+        )?;
+        Ok(out
+            .lines()
+            .filter(|l| {
+                domain::STATUS_LABELS
+                    .iter()
+                    .any(|st| *l == status_label(st))
+            })
+            .map(String::from)
+            .collect())
+    }
+
+    /// Creates the roadmap labels the repo lacks, only when one of them is in
+    /// `used`, and says whether it did. Existing labels are left as they are.
+    fn create_missing_labels(&self, repo: &str, used: &[&str]) -> Result<bool> {
+        let out = self.gh(
+            repo,
+            &[
+                "label", "list", "--limit", "1000", "--json", "name", "--jq", ".[].name",
+            ],
+        )?;
+        let missing: Vec<String> = std::iter::once(domain::LABEL.to_string())
+            .chain(domain::STATUS_LABELS.iter().map(|st| status_label(st)))
+            // GitHub label names are case-insensitive.
+            .filter(|label| !out.lines().any(|l| l.eq_ignore_ascii_case(label)))
+            .collect();
+        if !missing.iter().any(|label| used.contains(&label.as_str())) {
+            return Ok(false);
+        }
+        for label in &missing {
+            self.gh(repo, &["label", "create", label])?;
+        }
+        Ok(true)
+    }
+
+    /// Runs a `gh` write that applies the `used` labels. When it fails and the
+    /// repo lacks one of them, the write cannot have happened: creates the
+    /// labels and runs it once more. Any other failure is never repeated.
+    fn gh_with_labels(&self, repo: &str, args: &[&str], used: &[&str]) -> Result<String> {
+        self.gh(repo, args)
+            .or_else(|err| match self.create_missing_labels(repo, used) {
+                Ok(true) => self.gh(repo, args),
+                Ok(false) => Err(err),
+                Err(label_err) => Err(label_err.context(err.to_string())),
+            })
     }
 
     fn latest_release(&self, repo: &str) -> Result<Option<String>> {
@@ -264,19 +322,24 @@ impl Backend for GhBackend {
     }
 
     fn create(&self, repo: &str, issue: &NewIssue) -> Result<String> {
-        Ok(self.roadmap(create_args(repo, issue))?.trim().to_string())
+        let args = create_args(issue);
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        // `create_args` puts the comma-separated labels after `--label`.
+        let used: Vec<&str> = args
+            .iter()
+            .skip_while(|a| **a != "--label")
+            .nth(1)
+            .map(|l| l.split(',').collect())
+            .unwrap_or_default();
+        Ok(self.gh_with_labels(repo, &args, &used)?.trim().to_string())
     }
 
     fn edit(&self, repo: &str, number: u64, title: &str, body: &str) -> Result<()> {
-        self.roadmap(vec![
-            s("edit"),
-            s(repo),
-            number.to_string(),
-            s("--title"),
-            s(title),
-            s("--body"),
-            s(body),
-        ])
+        let n = number.to_string();
+        self.gh(
+            repo,
+            &["issue", "edit", &n, "--title", title, "--body", body],
+        )
         .map(drop)
     }
 
@@ -284,26 +347,46 @@ impl Backend for GhBackend {
         let st = status
             .status_arg()
             .ok_or_else(|| anyhow!("done is not a status label"))?;
-        self.roadmap(vec![s("status"), s(repo), number.to_string(), s(st)])
-            .map(drop)
+        let (n, target) = (number.to_string(), status_label(st));
+        let present = self.present_status_labels(repo, &n)?;
+        let mut args = vec!["issue", "edit", &n];
+        for label in present.iter().filter(|l| **l != target) {
+            args.extend(["--remove-label", label]);
+        }
+        args.extend(["--add-label", &target]);
+        self.gh_with_labels(repo, &args, &[&target]).map(drop)
     }
 
     fn comment(&self, repo: &str, number: u64, text: &str) -> Result<()> {
-        self.roadmap(vec![s("comment"), s(repo), number.to_string(), s(text)])
-            .map(drop)
+        self.gh(
+            repo,
+            &["issue", "comment", &number.to_string(), "--body", text],
+        )
+        .map(drop)
     }
 
     fn close(&self, repo: &str, number: u64, comment: Option<&str>) -> Result<()> {
-        let mut a = vec![s("close"), s(repo), number.to_string()];
+        let n = number.to_string();
+        let mut args = vec!["issue", "close", &n];
         if let Some(c) = comment {
-            a.push(s("--comment"));
-            a.push(s(c));
+            args.extend(["--comment", c]);
         }
-        self.roadmap(a).map(drop)
+        self.gh(repo, &args)?;
+        let present = self
+            .present_status_labels(repo, &n)
+            .with_context(|| format!("#{n} closed, but its labels could not be read"))?;
+        if present.is_empty() {
+            return Ok(());
+        }
+        let mut args = vec!["issue", "edit", &n];
+        for label in &present {
+            args.extend(["--remove-label", label]);
+        }
+        self.gh(repo, &args).map(drop)
     }
 
     fn reopen(&self, repo: &str, number: u64) -> Result<()> {
-        self.roadmap(vec![s("reopen"), s(repo), number.to_string()])
+        self.gh(repo, &["issue", "reopen", &number.to_string()])
             .map(drop)
     }
 
@@ -494,7 +577,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn create_args_strip_prefix_and_map_options() {
+    fn create_args_prefix_the_title_once_and_map_options() {
         let n = NewIssue {
             title: "[roadmap] Foo".into(),
             body: "b".into(),
@@ -502,15 +585,16 @@ mod tests {
             milestone: Some("M1".into()),
         };
         assert_eq!(
-            create_args("r", &n),
+            create_args(&n),
             vec![
+                "issue",
                 "create",
-                "r",
-                "Foo",
+                "--title",
+                "[roadmap] Foo",
+                "--label",
+                "roadmap,roadmap:planned",
                 "--body",
                 "b",
-                "--status",
-                "planned",
                 "--milestone",
                 "M1"
             ]
@@ -521,7 +605,6 @@ mod tests {
     fn dir_rejects_traversal() {
         let b = GhBackend {
             projects_dir: "/x".into(),
-            roadmap_bin: "roadmap".into(),
             gh_bin: "gh".into(),
         };
         assert!(b.dir("../etc").is_err());

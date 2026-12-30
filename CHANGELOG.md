@@ -5,6 +5,24 @@ All notable changes to roadie are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Bug Fixes
+- *(backend)* Retry only when a label the write uses was missing
+
+
+### Documentation
+- *(site)* Redesign the landing page around the control method
+- *(site)* Show gh commands and how to adopt the workflow
+- Describe the roadmap workflow and acceptance criteria
+- Install from crates.io and add package metadata
+- Shorten the README and move reference material to the site
+
+
+### Features
+- *(backend)* Call gh directly instead of the roadmap script
+- *(backend)* Create missing roadmap labels on first use
+
 ## [0.3.0] - 2026-10-18
 
 ### Bug Fixes

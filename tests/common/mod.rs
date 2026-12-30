@@ -1,5 +1,5 @@
-//! Shared helpers for the integration tests: a sandbox with stub `gh` and
-//! `roadmap` executables, real temp git repos, and argv logs. Nothing here
+//! Shared helpers for the integration tests: a sandbox with a stub `gh`
+//! executable, real temp git repos, and argv logs. Nothing here
 //! touches the network, the real HOME or the process-wide PATH.
 #![allow(dead_code)]
 use std::fs;
@@ -40,13 +40,12 @@ impl Sandbox {
             stubs,
         };
         sb.write_stub("gh", GH_STUB);
-        sb.write_stub("roadmap", ROADMAP_STUB);
         // Defaults: a realistic issue list, description and milestones.
         sb.use_fixture("issue_list.json", "issue_list.json");
         sb.use_fixture("repo_view.txt", "repo_view_desc.txt");
         sb.use_fixture("milestones.txt", "milestones.txt");
         sb.put("release.txt", "v1.4.2\n");
-        sb.use_fixture("roadmap_create.txt", "roadmap_create.txt");
+        sb.use_fixture("issue_create.txt", "issue_create.txt");
         sb
     }
 
@@ -72,11 +71,7 @@ impl Sandbox {
     }
 
     pub fn backend(&self) -> GhBackend {
-        GhBackend::with_paths(
-            self.projects.clone(),
-            self.stubs.join("roadmap"),
-            self.stubs.join("gh"),
-        )
+        GhBackend::with_paths(self.projects.clone(), self.stubs.join("gh"))
     }
 
     /// Real `git init` with the given origin URL (`None`: no remote).
@@ -95,8 +90,16 @@ impl Sandbox {
         self.log("gh.log")
     }
 
-    pub fn roadmap_log(&self) -> Vec<String> {
-        self.log("roadmap.log")
+    /// `gh` calls that change something on GitHub.
+    pub fn writes(&self) -> Vec<String> {
+        const WRITES: [&str; 5] = ["create", "edit", "comment", "close", "reopen"];
+        self.gh_log()
+            .into_iter()
+            .filter(|l| {
+                let mut args = l.split('\t');
+                args.next() == Some("issue") && args.next().is_some_and(|a| WRITES.contains(&a))
+            })
+            .collect()
     }
 
     fn log(&self, name: &str) -> Vec<String> {
@@ -137,21 +140,23 @@ case "$1 $2" in
     n=$(cat "$D/list_count" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" > "$D/list_count"
     if [ -f "$D/issue_list.$n.json" ]; then cat "$D/issue_list.$n.json"; else cat "$D/issue_list.json"; fi ;;
   "repo view") cat "$D/repo_view.txt" ;;
+  "issue create")
+    if [ -f "$D/no_labels" ]; then echo "could not add label: 'roadmap' not found" >&2; exit 1; fi
+    cat "$D/issue_create.txt" ;;
+  "label list") cat "$D/labels.txt" 2>/dev/null || : ;;
+  "label create")
+    if [ -f "$D/label_fail" ]; then cat "$D/label_fail" >&2; exit 1; fi
+    rm -f "$D/no_labels" ;;
+  "issue view")
+    if [ -f "$D/view_fail" ]; then cat "$D/view_fail" >&2; exit 1; fi
+    cat "$D/view_labels.txt" 2>/dev/null || : ;;
+  "issue edit")
+    if [ -f "$D/no_labels" ]; then echo "'roadmap:now' not found" >&2; exit 1; fi ;;
+  "issue comment"|"issue close"|"issue reopen") : ;;
   "api "*"/releases/latest")
     if [ -f "$D/release_err" ]; then cat "$D/release_err" >&2; exit 1; fi
     cat "$D/release.txt" ;;
   api*) cat "$D/milestones.txt" ;;
   *) echo "gh stub: unexpected args: $*" >&2; exit 2 ;;
-esac
-"#;
-
-/// Stub `roadmap`: logs argv; `create` prints the canned URL.
-const ROADMAP_STUB: &str = r#"#!/bin/sh
-D="@STUBS@"
-printf '%s\t' "$@" >> "$D/roadmap.log"; printf '\n' >> "$D/roadmap.log"
-if [ -f "$D/roadmap_fail" ]; then cat "$D/roadmap_fail" >&2; exit 1; fi
-case "$1" in
-  create) cat "$D/roadmap_create.txt" ;;
-  *) : ;;
 esac
 "#;

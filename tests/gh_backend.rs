@@ -1,4 +1,4 @@
-//! `GhBackend` against stub `gh`/`roadmap` executables and real temp git
+//! `GhBackend` against stub `gh` executable and real temp git
 //! repos: exact argv, fixture parsing, error surfacing. Hermetic and offline.
 mod common;
 
@@ -158,11 +158,7 @@ fn gh_failure_surfaces_stderr_without_panicking() {
 #[test]
 fn missing_program_and_silent_failure_are_readable() {
     let sb = sandbox_with_repo("missing");
-    let b = roadie::backend::GhBackend::with_paths(
-        sb.projects.clone(),
-        sb.stubs.join("nope-roadmap"),
-        sb.stubs.join("nope-gh"),
-    );
+    let b = roadie::backend::GhBackend::with_paths(sb.projects.clone(), sb.stubs.join("nope-gh"));
     let msg = format!("{:#}", b.list_issues("widgets").unwrap_err());
     assert!(msg.contains("failed to run"), "{msg}");
     sb.fail_gh(""); // exit 1 with empty stderr
@@ -208,40 +204,79 @@ fn create_returns_the_url_and_passes_the_expected_args() {
     assert_eq!(out, "https://github.com/acme/widgets/issues/42");
     assert_eq!(domain::issue_number_from_url(&out), Some(42));
     assert_eq!(
-        sb.roadmap_log(),
-        vec!["create\twidgets\tBrand new\t--body\twhy\t--status\tplanned\t--milestone\tM1"]
+        sb.writes(),
+        vec!["issue\tcreate\t--title\t[roadmap] Brand new\t--label\troadmap,roadmap:planned\t--body\twhy\t--milestone\tM1"]
     );
 }
 
 #[test]
-fn mutations_shell_out_to_roadmap_with_exact_args() {
+fn edit_comment_and_reopen_call_gh_with_exact_args() {
     let sb = sandbox_with_repo("mut");
     let b = sb.backend();
-    b.set_status("widgets", 5, Column::Now).unwrap();
     b.edit("widgets", 5, "[roadmap] T", "body text").unwrap();
     b.comment("widgets", 5, "hello world").unwrap();
-    b.close("widgets", 5, Some("shipped")).unwrap();
-    b.close("widgets", 6, None).unwrap();
     b.reopen("widgets", 5).unwrap();
     assert_eq!(
-        sb.roadmap_log(),
+        sb.gh_log(),
         vec![
-            "status\twidgets\t5\tnow",
-            "edit\twidgets\t5\t--title\t[roadmap] T\t--body\tbody text",
-            "comment\twidgets\t5\thello world",
-            "close\twidgets\t5\t--comment\tshipped",
-            "close\twidgets\t6",
-            "reopen\twidgets\t5",
+            "issue\tedit\t5\t--title\t[roadmap] T\t--body\tbody text",
+            "issue\tcomment\t5\t--body\thello world",
+            "issue\treopen\t5",
+        ]
+    );
+}
+
+#[test]
+fn set_status_removes_only_the_other_status_labels_present() {
+    let sb = sandbox_with_repo("status");
+    sb.put(
+        "view_labels.txt",
+        "bug\nroadmap\nroadmap:idea\nroadmap:now\n",
+    );
+    let b = sb.backend();
+    b.set_status("widgets", 5, Column::Now).unwrap();
+    assert_eq!(
+        sb.gh_log(),
+        vec![
+            "issue\tview\t5\t--json\tlabels\t--jq\t.labels[].name",
+            "issue\tedit\t5\t--remove-label\troadmap:idea\t--add-label\troadmap:now",
         ]
     );
     assert!(b.set_status("widgets", 5, Column::Done).is_err());
-    assert!(sb.gh_log().is_empty(), "mutations never call gh directly");
+    assert_eq!(sb.gh_log().len(), 2);
 }
 
 #[test]
-fn roadmap_failure_is_reported() {
-    let sb = sandbox_with_repo("rmfail");
-    sb.put("roadmap_fail", "label not found\n");
+fn close_drops_the_status_labels() {
+    let sb = sandbox_with_repo("close");
+    sb.put("view_labels.txt", "roadmap\nroadmap:working\n");
+    let b = sb.backend();
+    b.close("widgets", 5, Some("shipped")).unwrap();
+    sb.put("view_labels.txt", "roadmap\n");
+    b.close("widgets", 6, None).unwrap();
+    assert_eq!(
+        sb.writes(),
+        vec![
+            "issue\tclose\t5\t--comment\tshipped",
+            "issue\tedit\t5\t--remove-label\troadmap:working",
+            "issue\tclose\t6",
+        ]
+    );
+}
+
+#[test]
+fn close_reports_that_the_issue_closed_when_labels_cannot_be_read() {
+    let sb = sandbox_with_repo("closeview");
+    sb.put("view_fail", "boom\n");
+    let err = sb.backend().close("widgets", 5, None).unwrap_err();
+    let msg = format!("{err:#}");
+    assert!(msg.contains("#5 closed") && msg.contains("boom"), "{msg}");
+}
+
+#[test]
+fn mutation_failure_is_reported() {
+    let sb = sandbox_with_repo("mutfail");
+    sb.fail_gh("label not found\n");
     let err = sb
         .backend()
         .set_status("widgets", 1, Column::Now)
@@ -263,4 +298,120 @@ fn fixtures_parse_on_their_own() {
             .len(),
         5
     );
+}
+
+/// Without `.git`, `gh` would walk up and write to a parent repository.
+#[test]
+fn a_folder_without_git_is_refused_before_gh_runs() {
+    let sb = sandbox_with_repo("nogit");
+    std::fs::create_dir_all(sb.projects.join("plain")).unwrap();
+    let b = sb.backend();
+    for repo in ["plain", "missing"] {
+        let msg = format!("{:#}", b.reopen(repo, 1).unwrap_err());
+        assert!(msg.contains("not a git repo"), "{msg}");
+    }
+    assert!(sb.gh_log().is_empty());
+}
+
+fn labels_created(sb: &Sandbox) -> Vec<String> {
+    sb.gh_log()
+        .iter()
+        .filter_map(|l| l.strip_prefix("label\tcreate\t").map(String::from))
+        .collect()
+}
+
+fn new_issue() -> NewIssue {
+    NewIssue {
+        title: "[roadmap] First".into(),
+        body: "why".into(),
+        status: Column::Idea,
+        milestone: None,
+    }
+}
+
+#[test]
+fn creating_in_a_repo_without_labels_creates_them_and_retries() {
+    let sb = sandbox_with_repo("nolabels");
+    sb.put("no_labels", "");
+    let out = sb.backend().create("widgets", &new_issue()).unwrap();
+    assert_eq!(out, "https://github.com/acme/widgets/issues/42");
+    assert_eq!(
+        labels_created(&sb),
+        [
+            "roadmap",
+            "roadmap:working",
+            "roadmap:planned",
+            "roadmap:idea",
+            "roadmap:now"
+        ]
+    );
+}
+
+#[test]
+fn moving_creates_only_the_missing_labels() {
+    let sb = sandbox_with_repo("somelabels");
+    sb.put("no_labels", "");
+    sb.put("labels.txt", "bug\nRoadmap\nroadmap:idea\n");
+    sb.backend().set_status("widgets", 5, Column::Now).unwrap();
+    assert_eq!(
+        labels_created(&sb),
+        ["roadmap:working", "roadmap:planned", "roadmap:now"]
+    );
+}
+
+#[test]
+fn a_failure_unrelated_to_labels_is_reported_without_retrying() {
+    let sb = sandbox_with_repo("otherfail");
+    sb.put("no_labels", "");
+    sb.put(
+        "labels.txt",
+        "roadmap\nroadmap:working\nroadmap:planned\nroadmap:idea\nroadmap:now\n",
+    );
+    let err = sb.backend().create("widgets", &new_issue()).unwrap_err();
+    assert!(format!("{err:#}").contains("not found"));
+    let creates = sb
+        .gh_log()
+        .iter()
+        .filter(|l| l.starts_with("issue\tcreate"))
+        .count();
+    assert_eq!(creates, 1);
+    assert!(labels_created(&sb).is_empty());
+}
+
+#[test]
+fn a_label_that_cannot_be_created_is_reported() {
+    let sb = sandbox_with_repo("labelfail");
+    sb.put("no_labels", "");
+    sb.put("label_fail", "HTTP 403\n");
+    let err = sb.backend().create("widgets", &new_issue()).unwrap_err();
+    assert!(format!("{err:#}").contains("HTTP 403"));
+}
+
+/// Retrying a create that failed for another reason could file a duplicate.
+#[test]
+fn a_missing_label_the_write_does_not_use_does_not_retry_it() {
+    let sb = sandbox_with_repo("unused");
+    sb.put("no_labels", "");
+    sb.put("labels.txt", "roadmap\nroadmap:idea\n");
+    assert!(sb.backend().create("widgets", &new_issue()).is_err());
+    let creates = sb
+        .gh_log()
+        .iter()
+        .filter(|l| l.starts_with("issue\tcreate"))
+        .count();
+    assert_eq!(creates, 1);
+    assert!(labels_created(&sb).is_empty());
+}
+
+#[test]
+fn a_move_is_run_again_after_creating_its_label() {
+    let sb = sandbox_with_repo("moveagain");
+    sb.put("no_labels", "");
+    sb.backend().set_status("widgets", 5, Column::Now).unwrap();
+    let edits: Vec<String> = sb
+        .gh_log()
+        .into_iter()
+        .filter(|l| l.starts_with("issue\tedit"))
+        .collect();
+    assert_eq!(edits, ["issue\tedit\t5\t--add-label\troadmap:now"; 2]);
 }

@@ -1,0 +1,409 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-30T19:16:42+00:00",
+  "title": "Design System: Roadie",
+  "extensions": {
+    "colorMeta": {
+      "alu": {
+        "role": "neutral",
+        "displayName": "Brushed Aluminium",
+        "canonical": "#bfc5c8",
+        "tonalRamp": [
+          "#1d1f20",
+          "#393f42",
+          "#555e63",
+          "#717d84",
+          "#919ca1",
+          "#b2b9bd",
+          "#d3d7d9",
+          "#f2f2f3"
+        ]
+      },
+      "alu-hi": {
+        "role": "neutral",
+        "displayName": "Polished Aluminium",
+        "canonical": "#dde1e3",
+        "tonalRamp": [
+          "#1d1f21",
+          "#373f43",
+          "#535f65",
+          "#6f7e86",
+          "#8f9ca3",
+          "#b1babf",
+          "#d2d8da",
+          "#f1f3f3"
+        ]
+      },
+      "steel": {
+        "role": "neutral",
+        "displayName": "Steel",
+        "canonical": "#5d666b",
+        "tonalRamp": [
+          "#1d1f20",
+          "#393e41",
+          "#555e62",
+          "#727d83",
+          "#929ba0",
+          "#b3b9bd",
+          "#d3d7d9",
+          "#f2f2f3"
+        ]
+      },
+      "truss": {
+        "role": "neutral",
+        "displayName": "Truss Steel",
+        "canonical": "#6d767b",
+        "tonalRamp": [
+          "#1d1f20",
+          "#3a3e41",
+          "#565d61",
+          "#737d82",
+          "#939b9f",
+          "#b3b9bc",
+          "#d4d7d9",
+          "#f2f2f3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#14171a",
+        "tonalRamp": [
+          "#1c1f21",
+          "#353d45",
+          "#505c68",
+          "#6a7a8a",
+          "#8c99a6",
+          "#aeb8c1",
+          "#d1d6dc",
+          "#f1f2f3"
+        ]
+      },
+      "pass": {
+        "role": "neutral",
+        "displayName": "Laminate White",
+        "canonical": "#fdfdfb",
+        "tonalRamp": [
+          "#262617",
+          "#525229",
+          "#7a7a3d",
+          "#a3a352",
+          "#bbbb77",
+          "#cfcfa0",
+          "#e4e4c9",
+          "#f5f5ef"
+        ]
+      },
+      "case": {
+        "role": "neutral",
+        "displayName": "Case Black",
+        "canonical": "#181b1e",
+        "tonalRamp": [
+          "#1c1f21",
+          "#363d44",
+          "#525c66",
+          "#6d7a88",
+          "#8e99a4",
+          "#b0b8c0",
+          "#d2d6db",
+          "#f1f2f3"
+        ]
+      },
+      "case-ink": {
+        "role": "neutral",
+        "displayName": "Case White",
+        "canonical": "#eef0f1",
+        "tonalRamp": [
+          "#1d1f21",
+          "#373f43",
+          "#535f65",
+          "#6f7e86",
+          "#8f9ca3",
+          "#b1babf",
+          "#d2d8da",
+          "#f1f3f3"
+        ]
+      },
+      "case-muted": {
+        "role": "neutral",
+        "displayName": "Case Grey",
+        "canonical": "#b9c0c4",
+        "tonalRamp": [
+          "#1d1f20",
+          "#383f42",
+          "#545e64",
+          "#707d85",
+          "#909ba2",
+          "#b2b9be",
+          "#d3d7da",
+          "#f1f2f3"
+        ]
+      },
+      "case-edge": {
+        "role": "neutral",
+        "displayName": "Case Edge",
+        "canonical": "#99a2a7",
+        "tonalRamp": [
+          "#1d1f20",
+          "#393e42",
+          "#555e63",
+          "#717d83",
+          "#919ba1",
+          "#b2b9bd",
+          "#d3d7d9",
+          "#f2f2f3"
+        ]
+      },
+      "case-rule": {
+        "role": "neutral",
+        "displayName": "Case Rule",
+        "canonical": "#596166",
+        "tonalRamp": [
+          "#1d1f20",
+          "#393e41",
+          "#565d62",
+          "#727c83",
+          "#929ba0",
+          "#b3b9bc",
+          "#d3d7d9",
+          "#f2f2f3"
+        ]
+      },
+      "orange": {
+        "role": "primary",
+        "displayName": "Safety Orange",
+        "canonical": "#ee5a2b",
+        "tonalRamp": [
+          "#31150c",
+          "#712209",
+          "#aa330e",
+          "#e34412",
+          "#f06c42",
+          "#f4987b",
+          "#f9c4b3",
+          "#faeeeb"
+        ]
+      },
+      "green": {
+        "role": "secondary",
+        "displayName": "Stage Green",
+        "canonical": "#14603f",
+        "tonalRamp": [
+          "#112d20",
+          "#156542",
+          "#209864",
+          "#2acb85",
+          "#56dca2",
+          "#89e6be",
+          "#bbf1da",
+          "#ecf8f3"
+        ]
+      },
+      "tape": {
+        "role": "tertiary",
+        "displayName": "Gaffer Yellow",
+        "canonical": "#f2c230",
+        "tonalRamp": [
+          "#31280c",
+          "#735807",
+          "#ad850b",
+          "#e6b10e",
+          "#f3c63f",
+          "#f7d779",
+          "#fae8b2",
+          "#faf6ea"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Hero headline."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Step and sub-section headings."
+      },
+      "control": {
+        "displayName": "Control",
+        "purpose": "Solid buttons."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "Introductory paragraphs."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Notes, copy buttons, terminal screens."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Marker text on tape only."
+      }
+    },
+    "shadows": [
+      {
+        "name": "case",
+        "value": "0 18px 30px -10px #0008",
+        "purpose": "Flight cases and screens."
+      },
+      {
+        "name": "pass",
+        "value": "0 12px 18px -8px #0007",
+        "purpose": "Hanging passes."
+      },
+      {
+        "name": "pass-selected",
+        "value": "0 0 0 3px #14171a, 0 18px 22px -8px #0008",
+        "purpose": "Pass under control."
+      },
+      {
+        "name": "truss",
+        "value": "drop-shadow(0 8px 6px #0004)",
+        "purpose": "Truss bar (CSS filter)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "Pass swing easing."
+      },
+      {
+        "name": "swing",
+        "value": "0.9s",
+        "purpose": "One-shot swing of a moved pass; off under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "lg",
+        "value": "1000px"
+      },
+      {
+        "name": "md",
+        "value": "820px"
+      },
+      {
+        "name": "sm",
+        "value": "620px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Solid Button",
+      "kind": "button",
+      "description": "Primary action such as moving a pass.",
+      "html": "<button class=\"ds-btn\">Move forward</button>",
+      "css": ".ds-btn{background:var(--ink);color:var(--pass);border:2px solid var(--ink);border-radius:5px;padding:9px 14px;font:600 19px/1 var(--display);cursor:pointer}.ds-btn:hover,.ds-btn:active{background:var(--pass);color:var(--ink)}.ds-btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}.ds-btn:disabled{opacity:.4;cursor:default}",
+      "refersTo": "button-primary"
+    },
+    {
+      "name": "Copy Button",
+      "kind": "button",
+      "description": "Copies a command from a flight case.",
+      "html": "<div class=\"ds-copybed\"><button class=\"ds-copy\">copy</button></div>",
+      "css": ".ds-copybed{background:var(--case);padding:12px}.ds-copy{background:none;color:var(--case-ink);border:1px solid #7d878c;border-radius:4px;padding:5px 10px;font:400 13px var(--mono);cursor:pointer}.ds-copy:hover,.ds-copy:active{background:var(--tape);color:var(--ink);border-color:var(--tape)}.ds-copy:focus-visible{outline:3px solid var(--tape);outline-offset:3px}",
+      "refersTo": "button-copy"
+    },
+    {
+      "name": "Keycap",
+      "kind": "chip",
+      "description": "A keyboard key.",
+      "html": "<kbd class=\"ds-kbd\">H</kbd>",
+      "css": ".ds-kbd{display:inline-block;min-width:1.9em;text-align:center;padding:1px 6px;background:var(--pass);color:var(--ink);border:1px solid var(--steel);border-bottom-width:3px;border-radius:4px;font-family:var(--mono)}",
+      "refersTo": "kbd"
+    },
+    {
+      "name": "Tape Label",
+      "kind": "custom",
+      "description": "Marker title on gaffer tape.",
+      "html": "<p class=\"ds-tape\">install it</p>",
+      "css": ".ds-tape{display:inline-block;margin:0;background:var(--tape);color:var(--ink);font:400 24px/1.2 var(--hand);padding:6px 16px;transform:rotate(-2deg)}",
+      "refersTo": "tape-label"
+    },
+    {
+      "name": "Flight Case",
+      "kind": "card",
+      "description": "Black panel for commands and keys; corner plates simplified out.",
+      "html": "<div class=\"ds-case\"><code class=\"ds-cmd\">roadie</code></div>",
+      "css": ".ds-case{background:var(--case);color:var(--case-ink);border:7px solid #99a2a7;outline:1px solid var(--steel);border-radius:8px;box-shadow:0 18px 30px -10px #0008;padding:28px 24px 22px}.ds-cmd{font-family:var(--mono)}.ds-cmd::before{content:'$ ';color:var(--tape)}",
+      "refersTo": "flight-case"
+    },
+    {
+      "name": "Pass",
+      "kind": "card",
+      "description": "An issue hung on the rail.",
+      "html": "<button class=\"ds-pass\"><span>roadie</span><b>#51</b><i>Async card loading</i></button>",
+      "css": ".ds-pass{display:flex;flex-direction:column;width:180px;min-height:184px;text-align:left;background:var(--pass);color:var(--ink);border:2px solid transparent;border-radius:12px;padding:16px 0 12px;box-shadow:0 12px 18px -8px #0007;font:400 14px/1.35 var(--mono);cursor:pointer}.ds-pass span{display:block;margin-top:10px;background:var(--case);color:var(--case-ink);padding:4px 12px;font:600 18px var(--display)}.ds-pass b{font:800 40px/1 var(--display);padding:10px 12px 6px}.ds-pass i{font-style:normal;padding:0 12px}.ds-pass:hover{border-color:var(--steel)}.ds-pass:active{border-color:var(--ink)}.ds-pass:focus-visible{outline:3px solid var(--ink);outline-offset:3px}",
+      "refersTo": "pass-card"
+    },
+    {
+      "name": "Method Row",
+      "kind": "custom",
+      "description": "One state of the flow, shown working.",
+      "html": "<div class=\"ds-step\"><b>working</b><p>One issue per repo.</p></div>",
+      "css": ".ds-step{display:flex;gap:28px;align-items:center;background:var(--orange);color:var(--ink);padding:22px;border-bottom:1px solid var(--steel)}.ds-step b{font:800 48px/1 var(--display)}.ds-step p{margin:0;font-family:var(--mono)}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "description": "Wordmark and section links.",
+      "html": "<header class=\"ds-nav\"><a class=\"ds-mark\" href=\"#\">roadie</a><a href=\"#\">Method</a><a href=\"#\">Install</a></header>",
+      "css": ".ds-nav{display:flex;gap:28px;align-items:baseline;background:var(--alu);padding:20px}.ds-nav a{color:var(--ink);text-decoration:none;font:600 20px var(--display)}.ds-nav .ds-mark{font:800 34px/1 var(--display);margin-right:auto}.ds-nav a:hover{text-decoration:underline}.ds-nav a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Touring Rig",
+    "overview": "The project board is a touring rig: every issue hangs on one rail, and only one per repo is on stage. The page is built from the equipment itself: a brushed-aluminium ground, a steel truss, white laminated passes on lanyard clips, black flight-case panels with metal corners, and gaffer-tape labels written in marker.\n\nIt is a light, physical, high-contrast world. It refuses the dark-terminal CLI landing: the terminal appears only as equipment sitting on the aluminium, never as the page ground. A kitchen theme was proposed and rejected by the owner, so no kitchen vocabulary.",
+    "keyCharacteristics": [
+      "Aluminium ground, ink type, black cases for commands, keys and terminal screens.",
+      "State carries the colour: orange is working, green is done.",
+      "Condensed display, monospace body, marker only on tape.",
+      "Depth comes from objects hung or set on the surface, not from floating UI cards."
+    ],
+    "rules": [
+      {
+        "name": "The Signal Rule",
+        "body": "Orange means working and green means done. Neither is ever used as decoration, emphasis or a call to action.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tape Rule",
+        "body": "The marker face appears only on a strip of tape, rotated 1.5 to 2 degrees. It never sets prose, buttons or bare headings.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hung Object Rule",
+        "body": "A shadow belongs to a physical object (case, screen, pass, truss). Text blocks, rows and sections get none.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep the page ground aluminium and put terminal content inside a black case or screen.",
+      "**Do** keep orange for working and green for done.",
+      "**Do** show state as a position on the rail or a ruled row, in the order idea, planned, now, working, done.",
+      "**Do** label sample boards and redrawn screens as sample data."
+    ],
+    "donts": [
+      "**Don't** turn the page into a dark-terminal CLI landing.",
+      "**Don't** use kitchen vocabulary or imagery.",
+      "**Don't** set prose or buttons in the marker face.",
+      "**Don't** fabricate screenshots, testimonials or usage numbers."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "4d78beeff71f2c9fde9aad0bd2fa88e7f236bcad7bb1f8e3d607fc185ee86a62"
+  }
+}

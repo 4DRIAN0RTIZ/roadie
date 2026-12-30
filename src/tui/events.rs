@@ -394,7 +394,7 @@ fn reopen(app: &mut App, be: &dyn Backend, number: u64, cur: Column) {
     }
 }
 
-/// Moves a card to `target`, mirroring `roadmap status` / `roadmap close`.
+/// Moves a card to `target`, closing it for `done`, else rotating its status label.
 pub fn move_issue(app: &mut App, be: &dyn Backend, number: u64, target: Column, force: bool) {
     let Some(repo) = app.repo.clone() else { return };
     let Some(issue) = app.issues.iter().find(|i| i.number == number).cloned() else {
