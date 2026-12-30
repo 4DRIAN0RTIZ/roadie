@@ -28,6 +28,7 @@ your editor.
 ## More
 
 - [WORKFLOW.md](WORKFLOW.md): states, labels and acceptance criteria.
+- [Harness sample](examples/harness/): files to copy into your own repository.
 - [CONTRIBUTING.md](CONTRIBUTING.md): development, tests and releases.
 
 ## License

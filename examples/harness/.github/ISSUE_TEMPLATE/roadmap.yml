@@ -1,0 +1,18 @@
+name: Roadmap item
+description: Something to build, tracked in Roadie.
+title: "[roadmap] "
+labels: ["roadmap"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What it is and why, in a couple of lines.
+    validations:
+      required: true
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Tasks
+      value: |
+        - [ ] First task

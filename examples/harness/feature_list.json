@@ -1,0 +1,20 @@
+{
+  "project": "your-project",
+  "rules": { "one_feature_at_a_time": true },
+  "features": [
+    {
+      "id": 1,
+      "title": "Text cursor in the form",
+      "issue": 1,
+      "status": "pending",
+      "acceptance": [
+        "Left and right arrows move the cursor.",
+        "Typing inserts at the cursor, not at the end."
+      ],
+      "task_acceptance": {
+        "Move the cursor": [1],
+        "Insert at the cursor": [2]
+      }
+    }
+  ]
+}

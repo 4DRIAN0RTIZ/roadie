@@ -3,6 +3,8 @@
 How work is planned and closed with Roadie. It works in any GitHub repository
 and needs no server: labels hold the state, a JSON file holds the criteria.
 
+Want files to start from? Copy the [harness sample](examples/harness/).
+
 ## 1. States
 
 | State | Label | Meaning |
