@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(tui)* Show Roadie version in footer
 - *(cli)* Add --help and --version
 - *(cli)* Add roadie tasks for the working issue checklist
+- *(tui)* Show and edit acceptance criteria from the issue detail
 
 ## [0.4.0] - 2026-12-30
 
