@@ -173,4 +173,4 @@ Releases are automated with [git-cliff](https://git-cliff.org) and GitHub Action
 
 ## License
 
-roadie is licensed under the [GNU General Public License v3.0](LICENSE).
+roadie is licensed under the [MIT License](LICENSE).
